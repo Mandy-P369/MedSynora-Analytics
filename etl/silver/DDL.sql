@@ -1,0 +1,488 @@
+CREATE OR ALTER PROCEDURE silver.load_silver AS
+BEGIN
+		/*
+		==================================================
+				silver.AdditionalService
+		==================================================
+		*/
+		PRINT 'Truncating Table silver.AdditionalService';
+		TRUNCATE TABLE silver.AdditionalService;
+		PRINT 'Insert data into silver.AdditionalService';
+		-- Insert data into the silver.AdditionalService
+		WITH CleanData AS
+					(
+						SELECT
+							CAST(AdditionalServiceID AS INT) as AdditionalServiceID,
+							ServiceName,
+							TRIM(
+								REPLACE(
+									REPLACE(ServiceName, CHAR(13), ''),
+									CHAR(10), ''
+								)
+							) AS CleanServiceName
+						FROM bronze.AdditionalService
+					)
+					INSERT INTO silver.AdditionalService
+					(
+						AdditionalServiceID,
+						ServiceName,
+						AmenityCategory
+					)
+					SELECT
+						AdditionalServiceID,
+						ServiceName,
+						CASE
+							WHEN CleanServiceName IN
+								('Family Accommodation', 'Luxury Toiletries')
+								THEN 'Accommodation & Support'
+
+							WHEN CleanServiceName IN
+								('Gym Access', 'Massage Therapy', 'Spa Treatments')
+								THEN 'Wellness & Fitness'
+
+							WHEN CleanServiceName IN
+								('Interpreter Services', 'Personal Concierge', 'Pet Boarding')
+								THEN 'Patient Support'
+
+							WHEN CleanServiceName = 'Premium Entertainment'
+								THEN 'Entertainment'
+
+							WHEN CleanServiceName = 'Private Nurse'
+								THEN 'Medical Care'
+
+							ELSE 'Others'
+						END AS AmenityCategory
+					FROM CleanData;
+
+		GO
+
+		Select * from silver.AdditionalService ; 
+
+			/*
+			==========================================
+						silver.DimAllergy
+			==========================================
+			*/
+		PRINT 'truncating table silver.DimAllergy';
+		Truncate Table silver.DimAllergy;
+		PRINT 'Inserting data into silver.DimAllergy';
+		/*Inserting data into the silver.DimAllergy*/
+		WITH DimAllergy_CleanData AS
+				(
+					SELECT
+					CAST(AllergyID AS INT) AS AllergyID,
+						AllergyName,
+						TRIM(
+							REPLACE(
+								REPLACE(AllergyName, CHAR(13), ''),
+								CHAR(10), ''
+							)
+						) AS CleanAllergyName
+					FROM bronze.DimAllergy
+				)
+				INSERT INTO silver.DimAllergy
+				(
+					AllergyID,
+					AllergyName,
+					AllergyCategory
+				)
+				SELECT
+					AllergyID,
+					CleanAllergyName AS AllergyName,
+					CASE
+						WHEN CleanAllergyName IN
+						(
+							'Chia Seeds', 'Peanuts', 'Ginseng', 'Shellfish', 'Grapes',
+							'Sesame', 'Blueberries', 'Melon', 'Milk', 'Horseradish',
+							'Pumpkin', 'Zucchini', 'Basil', 'Avocado', 'Seafood', 'Beef',
+							'Raspberries', 'Garlic', 'Mushrooms', 'Eggs', 'Figs',
+							'Tree Nuts', 'Tea', 'Green Beans', 'Strawberries', 'Tomato',
+							'Soy', 'Bean', 'Peaches', 'Coffee', 'Plums', 'Cinnamon',
+							'Wheat', 'Sunflower Seeds', 'Celery', 'Cucumbers', 'Thyme',
+							'Eggplant', 'Mustard', 'Caraway', 'Citrus', 'Parsley',
+							'Pea Protein', 'Apricots', 'Cabbage', 'Spinach', 'Coconut',
+							'Cocoa', 'Poppy Seeds', 'Stevia', 'Oregano', 'Potatoes',
+							'Corn Syrup', 'Radishes', 'Pineapple', 'Chicken', 'Cranberries',
+							'Cardamom', 'Dill', 'Kiwi', 'Mint', 'Olives', 'Blackberries',
+							'Chamomile', 'Lettuce', 'Quinoa', 'Lupin', 'Rosemary', 'Bananas',
+							'Cloves', 'Gelatin', 'Barley', 'Fenugreek', 'Chickpeas',
+							'Paprika', 'Bell Peppers', 'Pear', 'Saffron'
+						)
+						THEN 'Food'
+
+						WHEN CleanAllergyName IN
+						(
+							'Penicillin', 'Aspirin', 'Antibiotics', 'Anesthetics'
+						)
+						THEN 'Medication'
+
+						WHEN CleanAllergyName IN
+						(
+							'Ragweed', 'Dust', 'Mold', 'Pollen',
+							'Cladosporium', 'Meadow Grass'
+						)
+						THEN 'Environmental'
+						WHEN CleanAllergyName IN
+						(
+							'Pet Feather', 'Dander'
+						)
+						THEN 'Animal'
+						WHEN CleanAllergyName IN
+						(
+							'Nickel', 'Latex', 'Cobalt', 'Gold', 'Silver'
+						)
+						THEN 'Contact/Material'
+
+						WHEN CleanAllergyName = 'Insect Stings'
+						THEN 'Insect'
+
+						WHEN CleanAllergyName IN
+						(
+							'Fragrance', 'Perfumes', 'Propylene Glycol',
+							'Tobacco Smoke', 'Sulfur Dioxide', 'Limonene',
+							'Isopropyl Alcohol'
+						)
+						THEN 'Chemical/Fragrance'
+						WHEN CleanAllergyName IN
+						(
+							'Azo Dyes', 'Sulfites', 'Cottonseed Oil', 'Soybean Oil',
+							'Sesame Oil', 'Caramel Coloring', 'Tartrazine',
+							'Aspartame', 'Butylated Hydroxytoluene (BHT)',
+							'Yellow Dye No. 5', 'Bromine'
+						)
+						THEN 'Food Additive'
+						ELSE 'Other'
+					END AS AllergyCategory
+				FROM DimAllergy_CleanData ; 
+
+		/*
+		====================================================================
+						silver.BridgeEncounterAdditionalService
+		====================================================================
+		*/
+		PRINT 'Truncating Table silver.BridgeEncounterAdditionalService';
+		Truncate Table silver.BridgeEncounterAdditionalServices ; 
+		PRINT 'Inserting data into the silver.BridgeEncounterAdditionalService';
+		/*
+		Changing the data type of Encounter_ID and AdditionalServiceID 
+		along with the insertion of data inside the silver.BridgeEncounterAdditionalService
+		*/
+		INSERT INTO silver.BridgeEncounterAdditionalServices
+			(
+				Encounter_ID,
+				AdditionalServiceID
+			)
+			SELECT
+				CAST(
+					TRIM(
+						REPLACE(
+							REPLACE(Encounter_ID, CHAR(13), ''),
+							CHAR(10), ''
+						)
+					) AS INT
+				) AS Encounter_ID,
+
+				CAST(
+					TRIM(
+						REPLACE(
+							REPLACE(AdditionalServiceID, CHAR(13), ''),
+							CHAR(10), ''
+						)
+					) AS INT
+				) AS AdditionalServiceID
+			FROM bronze.BridgeEncounterAdditionalServices;
+
+
+			/*
+			=================================================================
+							silver.BridgeEncounterDoctor
+			=================================================================
+			*/
+			PRINT 'Truncating Table silver.BridgeEncounterDoctor';
+			Truncate Table silver.BridgeEncounterDoctor;
+			PRINT 'Inserting data into the silver.BridgeEncounterDoctor';
+			/*
+			
+			*/
+			INSERT INTO silver.BridgeEncounterDoctor 
+			(
+				Encounter_ID,
+				Doctor_ID
+			)
+			SELECT 
+				CAST(
+					TRIM(
+						REPLACE(
+							REPLACE(Encounter_ID, CHAR(13), ''),
+							CHAR(10), ''
+						)
+					) AS INT
+				) AS Encounter_ID,
+				CAST(
+					TRIM(
+						REPLACE(
+							REPLACE(Doctor_ID, CHAR(13), ''),
+							CHAR(10), ''
+						)
+					) AS INT
+				) AS Doctor_ID
+			FROM 
+			bronze.BridgeEncounterDoctor;
+
+			/*
+			===========================================================
+							 silver.DimChronicDisease
+			===========================================================
+			*/
+			PRINT 'Truncaiting Table silver.DimChronicDisease';
+			Truncate Table silver.DimChronicDisease;
+			PRINT 'Inserting data into silver.DimChronicDisease';
+			Insert into silver.DimChronicDisease
+			(
+			ChronicDiseaseID,
+			ChronicDiseaseName
+			)
+			SELECT 
+			CAST(
+			TRIM(
+				REPLACE(
+					REPLACE(ChronicDiseaseID, CHAR(13), ''),
+					CHAR(10), ''
+				)
+			) AS INT
+			) AS ChronicDiseaseID,
+			ChronicDiseaseName
+			FROM bronze.DimChronicDisease;
+
+			/*
+			===============================================================
+									silver.DimDate
+			===============================================================
+			*/
+			PRINT 'Truncating Table silver.DimDate';
+			Truncate Table silver.DimDate;
+			PRINT 'Inserting data into silver.DimDate';
+			/*
+				Changing Data Type :
+					Date : DateTime
+					DateKey : BigInt
+					Year : Int
+					Month : Int
+					Day : Int
+					Quarter : Int
+					Weekday : Int
+					Date_String : varchar
+				2) Inserting data into the silver.DimDate
+			*/
+			Insert into silver.DimDate
+			(
+				[Date],
+				DateKey,
+				[Year],
+				[Month],
+				[Day],
+				[Quarter],
+				[Weekday],
+				Date_String
+			)
+			Select
+			CAST([Date] AS DATE),
+			CAST(DateKey AS INT),
+			CAST([Year] AS INT),
+			CAST([Month] AS INT),
+			CAST([Day] AS INT),
+			CAST([Quarter] AS INT),
+			CAST([Weekday] AS INT),
+			Date_String
+			from bronze.DimDate; 
+
+
+			/*
+			==========================================================
+							silver.DimDisease
+			==========================================================
+			*/
+			PRINT 'Truncating Table silver.DimDisease';
+			Truncate Table silver.DimDisease;
+			PRINT 'Inserting data into the silver.DimDisease';
+			
+			/*silver.DimDisease*/
+			WITH DimDisease_CleanData AS
+			(
+				SELECT 
+					TRY_CAST(Disease_ID AS INT) AS Disease_ID,
+					[Admission Diagnosis],
+					Disease_Type,
+
+					TRY_CAST(
+						TRIM(
+							REPLACE(
+								REPLACE(Disease_Severity, CHAR(13), ''),
+								CHAR(10), ''
+							)
+						) AS INT
+					) AS Disease_Severity,
+					Medical_Unit
+				FROM bronze.DimDisease
+			)
+			INSERT INTO silver.DimDisease
+			(
+				Disease_ID,
+				[Admission Diagnosis],
+				[Disease Type],
+				[Disease Severity],
+				[Medical Unit],
+				Disease_Severity_Class
+			)
+			SELECT 
+				Disease_ID,
+				[Admission Diagnosis],
+				Disease_Type,
+				Disease_Severity,
+				Medical_Unit,
+
+				CASE
+					WHEN Disease_Severity BETWEEN 0 AND 20 THEN 'Very Low'
+					WHEN Disease_Severity BETWEEN 21 AND 40 THEN 'Low'
+					WHEN Disease_Severity BETWEEN 41 AND 60 THEN 'Moderate'
+					WHEN Disease_Severity BETWEEN 61 AND 80 THEN 'High'
+					WHEN Disease_Severity BETWEEN 81 AND 100 THEN 'Very High'
+					ELSE 'Unknown'
+				END AS Disease_Severity_Class
+			FROM DimDisease_CleanData;
+			/*
+			===============================================================
+								silver.DimDoctor 
+			===============================================================
+			*/
+			PRINT 'Truncate Table silver.DimDoctor';
+			Truncate Table silver.DimDoctor;
+			PRINT 'Inserting data into DimDoctor';
+			/*
+			
+			*/
+			WITH DimDoctor_CleanData AS
+			(
+				SELECT
+				CAST(Doctor_ID AS INT) AS Doctor_ID,
+				TRIM([Doctor Name]) AS firstname,
+				TRIM([Doctor Surname]) AS lastname,
+				TRIM([Doctor Title]) AS Doctor_Title,
+				TRIM([Doctor Nationality]) AS Doctor_Nationality,
+				TRIM([Medical Unit]) AS Medical_Unit,
+				TRY_CAST(
+				TRIM(
+					REPLACE(
+						REPLACE([Max Patient Count], CHAR(13), ''),
+						CHAR(10), ''
+					)
+				) AS INT
+				) AS [Max Patient Count] FROM bronze.DimDoctor
+			)
+			Insert into silver.DimDoctor
+			(
+				Doctor_ID,
+				Doctor_Name,
+				Doctor_Nationality,
+				Nationality_Region,
+				medical_Unit,
+				[Max Patient Count]
+			)
+			SELECT 
+			Doctor_ID,
+			CONCAT(firstname,' ',lastname) AS Doctor_Name,
+			Doctor_Nationality,
+			CASE
+				WHEN Doctor_Nationality IN ('American','Canadian') THEN 'North America'
+				WHEN Doctor_Nationality IN ('Argentinian','Brazilian','Chilean','Colombian') THEN 'South America'
+				WHEN Doctor_Nationality IN ('Austrian','Bulgarian','Croatian','Czech','Danish','Dutch','Estonian','English','German','Greek','Hungarian','Irish','Italian','Latvian','Lithuanian','Norwegian','Polish','Portuguese','Russian','Slovak','Spanish','Swedish','Swiss','Ukrainian') THEN 'Europe'
+				WHEN Doctor_Nationality IN ('Arabic','Chinese','Filipino','Georgian','Indonesian','Japanese','Korean','Thai','Turkish') THEN 'Asia'
+				WHEN Doctor_Nationality = 'Egyptian' THEN 'Africa'
+				WHEN Doctor_Nationality = 'New Zealander' THEN 'Oceania'
+				ELSE 'Other'
+			END AS Nationality_Region,
+			Medical_Unit,
+			[Max Patient Count]
+			FROM DimDoctor_CleanData;
+			/*
+			=============================================================
+								silver.DimInsurance
+			=============================================================
+			*/
+			PRINT 'Truncating Table silver.DimInsurance';
+			Truncate Table silver.DimInsurance;
+			PRINT 'Inserting data into silver.DinInsurance';
+			INSERT INTO silver.DimInsurance
+			(
+				InsuranceKey,
+				[Insurance Plan Name],
+				Coverage_Limit,
+				Excluded_Treatment,
+				Partial_Coverage_Treatments
+			)
+			SELECT 
+				CAST(InsuranceKey AS INT) AS InsuranceKey,
+				TRIM([Insurance Plan Name]),
+				CAST(ROUND([Coverage Limit], 2) AS DECIMAL(10,2)),
+				TRIM(
+					REPLACE(
+						REPLACE(
+							REPLACE(
+								REPLACE([Excluded Treatments], '"', ''),
+								'''', ''
+							),
+							CHAR(13), ''
+						),
+						CHAR(10), ''
+					)
+				) AS Excluded_Treatment,
+				TRIM(
+					REPLACE(
+						REPLACE(
+							REPLACE(
+								REPLACE([Partial Coverage Treatments], '"', ''),
+								'''', ''
+							),
+							CHAR(13), ''
+						),
+						CHAR(10), ''
+					)
+				) AS Partial_Coverage_Treatments
+			FROM bronze.DimInsurance;
+
+			/*
+			====================================================
+							silver.DimPatient
+			====================================================
+			*/
+			PRINT 'Truncating Table silver.DimPatient';
+			Truncate Table silver.DimPatient;
+			PRINT 'Inserting data into silver.DimPatient';
+			-----------------------------------------------
+			WITH cte AS
+			(
+				SELECT
+					Patient_ID,
+					LEFT(Patient_ID, PATINDEX('%[0-9]%', Patient_ID) - 1) AS Patient_Prefix,
+					CONCAT([First Name],' ',[Last Name]) AS fullname,
+					[Birth Date],
+					CAST(Weight AS INT) AS weight,
+					Gender,
+					Height
+				FROM bronze.DimPatient
+			)
+			SELECT
+			Patient_ID,
+			Patient_Prefix,
+			fullname,
+			Gender,
+			[Birth Date],
+			Height,
+			weight,
+			DATEDIFF(YEAR, CAST([Birth Date] AS DATE), GETDATE()) AS age
+			FROM cte;
+
+			Select top 10000 *  from  bronze.DimPatient;
+END;
+
+
