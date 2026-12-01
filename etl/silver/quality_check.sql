@@ -333,3 +333,31 @@ Select  top 10000 * from bronze.DimPatient;
 SELECT DISTINCT
     YEAR(CAST([Birth Date] AS DATE)) AS Birth_Year
 FROM bronze.DimPatient;
+
+
+
+-------------------------------------
+IF OBJECT_ID('silver.DimSpecialTest', 'U') IS NOT NULL
+    DROP TABLE silver.DimSpecialTest;
+GO
+CREATE TABLE silver.DimSpecialTest
+(
+    Encounter_ID INT,
+    Test_ID INT,
+    Test_Phase VARCHAR(50),
+    Test_Name VARCHAR(255),
+    Test_Result DECIMAL(7,2)
+);
+
+
+
+
+Select count(*) from bronze.DimSpecialTest;
+
+
+Select column_name,data_type from INFORMATION_SCHEMA.columns where TABLE_SCHEMA = 'bronze' and
+table_name = 'DimSpecialTest';
+
+SELECT 
+    CAST(TRIM(REPLACE(Test_Result, CHAR(13), '')) AS NUMERIC(7,2)) AS Test_Result
+FROM bronze.DimSpecialTest;
