@@ -465,24 +465,76 @@ BEGIN
 					Patient_ID,
 					LEFT(Patient_ID, PATINDEX('%[0-9]%', Patient_ID) - 1) AS Patient_Prefix,
 					CONCAT([First Name],' ',[Last Name]) AS fullname,
-					[Birth Date],
+					CAST([Birth Date] AS DATE) AS [Birth Date],
 					CAST(Weight AS INT) AS weight,
-					Gender,
-					Height
+					TRIM(Gender) AS Gender,
+					CAST(Height AS INT) AS Height,
+					TRIM([Marital Status]) as [Marital Status],
+					TRIM([Nationality]) AS Nationality
 				FROM bronze.DimPatient
 			)
+			--------------------------------------
+			--Insert statement
+			Insert into silver.DimPatient
+			(
+			Patient_ID,
+			Patient_Prefix,
+			FullName,
+			Gender,
+			[Birth Date],
+			Height,
+			Weight,
+			[Marital Status],
+			Nationality,
+			Year_age,
+			Patient_Generation
+			)
+			--------------------------------------
 			SELECT
 			Patient_ID,
 			Patient_Prefix,
-			fullname,
+			TRIM(fullname) AS fullname,
 			Gender,
 			[Birth Date],
 			Height,
 			weight,
-			DATEDIFF(YEAR, CAST([Birth Date] AS DATE), GETDATE()) AS age
+			[Marital Status],
+			Nationality,
+			DATEDIFF(YEAR,CAST([Birth Date] AS DATE), GETDATE()) AS Year_age,
+			--------------------------------------
+			CASE
+			WHEN YEAR([Birth Date]) BETWEEN 2013 AND GETDATE() THEN 'Gen Alpha'
+			WHEN YEAR([Birth Date]) BETWEEN 1997 AND 2012 THEN 'Gen Z'
+			WHEN YEAR([Birth Date]) BETWEEN 1981 AND 1996 THEN 'Millennials'
+			WHEN YEAR([Birth Date]) BETWEEN 1965 AND 1980 THEN 'Gen X'
+			WHEN YEAR([Birth Date]) BETWEEN 1946 AND 1964 THEN 'Baby Boomers'
+			WHEN YEAR([Birth Date]) BETWEEN 1928 AND 1945 THEN 'Silent'
+			WHEN YEAR([Birth Date]) BETWEEN 1901 AND 1927 THEN 'Greatest'
+			WHEN YEAR([Birth Date]) BETWEEN 1883 AND 1900 THEN 'Lost'
+			WHEN YEAR([Birth Date]) <= 1883 THEN 'Missionary'
+			ELSE 'Unknown'
+			END AS Patient_Generation
+			--------------------------------------
+			/*
+			DATEDIFF(MONTH,CAST([Birth Date] AS DATE),GETDATE()) AS month_age,
+			DATEDIFF(DAY,CAST([Birth Date] AS DATE),GETDATE()) AS days_age*/
 			FROM cte;
 
-			Select top 10000 *  from  bronze.DimPatient;
-END;
+
+			/*
+			=================================================
+							silver.DimRoom
+			=================================================
+			*/
+			PRINT 'Truncating Table silver.DimRoom';
+			Truncate Table silver.DimRoom ; 
+			PRINT 'Inserting data into silver.DimRoom';
+			--------------------------------------------
+
+
+
+			
+END; 
+
 
 
