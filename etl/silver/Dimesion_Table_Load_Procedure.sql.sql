@@ -313,7 +313,6 @@ BEGIN
 					TRY_CAST(Disease_ID AS INT) AS Disease_ID,
 					[Admission Diagnosis],
 					Disease_Type,
-
 					TRY_CAST(
 						TRIM(
 							REPLACE(
@@ -523,18 +522,40 @@ BEGIN
 
 			/*
 			=================================================
-							silver.DimRoom
+							silver.DimSpecialTest
 			=================================================
 			*/
-			PRINT 'Truncating Table silver.DimRoom';
-			Truncate Table silver.DimRoom ; 
-			PRINT 'Inserting data into silver.DimRoom';
+			PRINT 'Truncating Table silver.DimSpecialTest';
+			Truncate Table silver.DimSpecialTest ; 
+			PRINT 'Inserting data into silver.DimSpecialTest';
 			--------------------------------------------
+			Insert into silver.DimSpecialTest
+			(
+				Encounter_ID,
+				Test_ID,
+				Test_Phase,
+				Test_Name,
+				Test_Result
+			)
+			SELECT 
+			CAST(TRIM(Encounter_ID) AS INT) AS Encounter_ID,
+			CAST(TRIM(Test_ID) AS INT) AS Test_ID,
+			TRIM(Test_Phase) AS Test_Phase,
+			TRIM(Test_Name) AS Test_Name,
+			CAST(TRIM(REPLACE(Test_Result, CHAR(13), '')) AS NUMERIC(7,2)) AS Test_Result
+			FROM bronze.DimSpecialTest;
 
+			/*
+			==================================================
+						silver.DimTreatment
+			==================================================
+			*/
+			Select * from bronze.DimTreatment;
 
-
-			
 END; 
+
+
+
 
 
 
