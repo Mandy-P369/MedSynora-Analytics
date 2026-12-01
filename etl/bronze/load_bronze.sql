@@ -317,14 +317,16 @@ BEGIN
 		from 'C:\HEALTHCARE DATASET 700MB\MedSynora DW\DimSpecialTest.csv'
 		with 
 		(
-			firstrow = 2,
-			fieldterminator = ',',
-			rowterminator = '0x0a',
-			Tablock 
+			FORMAT = 'CSV',
+			FIRSTROW = 2,
+			FIELDQUOTE = '"',
+			FIELDTERMINATOR = ',',
+			ROWTERMINATOR = '0x0a',
+			TABLOCK
 		);
 		SET @end_time = GETDATE();
 		PRINT CONCAT('Load Duration: ',DATEDIFF(SECOND, @Start_time, @End_time),'seconds');
-		Select top 1000 * from bronze.DimSpecialTest;
+		Select top 1000 * from bronze.DimSpecialTest order by Test_Result;
 		print '---------------------';
 
 		/*=======================================================*/
