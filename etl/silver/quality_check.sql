@@ -361,3 +361,19 @@ table_name = 'DimSpecialTest';
 SELECT 
     CAST(TRIM(REPLACE(Test_Result, CHAR(13), '')) AS NUMERIC(7,2)) AS Test_Result
 FROM bronze.DimSpecialTest;
+
+
+
+IF object_id('silver.DimTreatment','U') is not null
+		drop table silver.DimTreatment;
+create table silver.DImTreatment
+(
+Encounter_ID Int,
+Treatment_ID Int,
+Treatment_Type varchar(100),
+Treatment_Name varchar(100),
+Follow_Up varchar(100),
+Complications varchar(100),
+Drug_Boxes_Used int,
+Therapy_Sessions int
+)
