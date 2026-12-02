@@ -313,6 +313,7 @@ BEGIN
 					TRY_CAST(Disease_ID AS INT) AS Disease_ID,
 					[Admission Diagnosis],
 					Disease_Type,
+
 					TRY_CAST(
 						TRIM(
 							REPLACE(
@@ -550,8 +551,81 @@ BEGIN
 						silver.DimTreatment
 			==================================================
 			*/
-			Select * from bronze.DimTreatment;
+			PRINT 'Truncating Table siver.DimTreatment';
+			Truncate Table silver.DimTreatment;
+			PRINT 'Inserting data into silver.DimTreatment';
+			-------------------------------------------------
+			Insert into silver.DimTreatment
+			(
+			Encounter_ID,
+			Treatment_ID,
+			Treatment_Type,
+			Treatment_Name,
+			Follow_Up,
+			Complications,
+			Drug_Boxes_Used,
+			Therapy_Sessions
+			)
+			SELECT 
+				TRY_CAST(
+					NULLIF(
+						TRIM(REPLACE(REPLACE(Encounter_ID, CHAR(13), ''), CHAR(10), '')),
+						'None'
+					) AS INT
+				) AS Encounter_ID,
+				TRY_CAST(
+					NULLIF(
+						TRIM(REPLACE(REPLACE(Treatment_ID, CHAR(13), ''), CHAR(10), '')),
+						'None'
+					) AS INT
+				) AS Treatment_ID,
+				TRIM(Treatment_Type) AS Treatment_Type,
+				TRIM(Treatment_Name) AS Treatment_Name,
+				TRIM(Follow_Up) AS Follow_Up,
+				TRIM(Complications) AS Complications,
+				TRY_CAST(
+					NULLIF(
+						TRIM(REPLACE(REPLACE(Drug_Boxes_Used, CHAR(13), ''), CHAR(10), '')),
+						'None'
+					) AS INT
+				) AS Drug_Boxes_Used,
+				TRY_CAST(
+					NULLIF(
+						TRIM(
+							REPLACE(
+								REPLACE(
+									REPLACE(
+										REPLACE(Therapy_Sessions, '"', ''),
+										'''', ''
+									),
+									CHAR(13), ''
+								),
+								CHAR(10), ''
+							)
+						),
+						'None'
+					) AS INT
+				) AS Therapy_Sessions
+			FROM bronze.DimTreatment;
 
+
+			/*
+			================================================
+							silver.FactCost
+			================================================
+			*/
+			PRINT 'Truncating Table silver.FactCost';
+			Truncate Table silver.FactCost;
+			PRINT 'Inserting data into silver.FactCost'
+			------------------------------------------------
+			Select top 1000 * from bronze.FactCost ;
+			Select distinct CostType from bronze.FactCost ; 
+
+			
+
+			
+
+			
 END; 
 
 
