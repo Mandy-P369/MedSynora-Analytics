@@ -639,13 +639,33 @@ BEGIN
 							silver.FactEncounter
 			=====================================================
 			*/
-			Select  top 10000 * from bronze.FactEncounter ; 
-			Select column_name,data_Type from INFORMATION_SCHEMA.columns where TABLE_SCHEMA='bronze' and
-			table_name = 'FactEncounter';
+			WITH FactEncounter_Cleandata AS
+			(
+				SELECT 
+				CAST(Encounter_ID AS INT) AS Encounter_ID,
+				TRIM(Patient_ID) AS Patient_ID,
+				CAST(Disease_ID AS INT) AS Disease_ID,
+				CAST(ResponsibleDoctorID AS INT) AS ResponsibleDoctorID,
+				CAST(InsuranceKey AS INT) AS Insurance_Key,
+				CAST(RoomKey AS INT) AS RoomKey,
+				CAST(CheckinDate AS DATE) AS CheckinDate,
+				CAST(CheckinDate AS TIME(0)) AS CheckinTime,
+				CAST(CheckoutDate AS DATE) AS CheckoutDate,
+				CAST(CheckoutDate AS TIME(0)) AS CheckoutTime,
+				CAST(Patient_Severity_Score AS DECIMAL(10,3)) AS Patient_Severity_Score,
+				TRIM(RadiologyType) AS RadiologyType,
+				CAST(RadiologyProcedureCount AS INT) AS RadiologyProcedureCount,
+				TRIM(EndoscopyType) AS EndoscopyType,
+				CAST(EndoscopyProcedureCount AS int) AS EndoscopyProcedureCount,
+				TRIM(CompanionPresent) AS CompanionPresent
+				FROM bronze.FactEncounter
+				WHERE CAST(CheckinDate AS DATE) = TRY_CONVERT(DATE, CheckinDateKey)
+				AND CAST(CheckoutDate AS DATE) = TRY_CONVERT(DATE, CheckoutDateKey)
+			)
+
+
+			
+				
+			
+	
 END; 
-
-
-
-
-
-
