@@ -618,14 +618,30 @@ BEGIN
 			Truncate Table silver.FactCost;
 			PRINT 'Inserting data into silver.FactCost'
 			------------------------------------------------
-			Select top 1000 * from bronze.FactCost ;
-			Select distinct CostType from bronze.FactCost ; 
+			INSERT INTO	silver.FactCost
+			(
+			Encounter_ID,
+			CostType,
+			CostAmount
+			)
+			Select 
+			CAST(Encounter_ID AS INT) AS Encounter_ID,
+			TRIM(CostType) AS CostType,
+			CAST(
+				TRIM(REPLACE(CostAmount, CHAR(13), ''))
+				AS DECIMAL(18,2)
+			) AS CostAmount
+			from bronze.FactCost
+			where CAST(Encounter_ID AS INT) IS NOT NULL;
 
-			
-
-			
-
-			
+			/*
+			=====================================================
+							silver.FactEncounter
+			=====================================================
+			*/
+			Select  top 10000 * from bronze.FactEncounter ; 
+			Select column_name,data_Type from INFORMATION_SCHEMA.columns where TABLE_SCHEMA='bronze' and
+			table_name = 'FactEncounter';
 END; 
 
 
