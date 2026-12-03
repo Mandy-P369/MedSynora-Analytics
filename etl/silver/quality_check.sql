@@ -377,3 +377,12 @@ Complications varchar(100),
 Drug_Boxes_Used int,
 Therapy_Sessions int
 )
+
+IF object_id('silver.FactCost','U') is not null
+		drop table silver.FactCost;
+CREATE TABLE silver.FactCost
+(
+    Encounter_ID INT,
+    CostType VARCHAR(100),
+    CostAmount DECIMAL(18,2)
+);
