@@ -54,10 +54,6 @@ BEGIN
 						END AS AmenityCategory
 					FROM CleanData;
 
-		GO
-
-		Select * from silver.AdditionalService ; 
-
 			/*
 			==========================================
 						silver.DimAllergy
@@ -632,13 +628,17 @@ BEGIN
 				AS DECIMAL(18,2)
 			) AS CostAmount
 			from bronze.FactCost
-			where CAST(Encounter_ID AS INT) IS NOT NULL;
+		where CAST(Encounter_ID AS INT) IS NOT NULL;
 
 			/*
 			=====================================================
 							silver.FactEncounter
 			=====================================================
 			*/
+			PRINT 'Truncate table silver.FactEncounter';
+			Truncate Table silver.FactEncounter;
+			PRINT 'Insert data into silver.FactEncounter';
+			-----------------------------------------------------
 			WITH FactEncounter_Cleandata AS
 			(
 				SELECT 
@@ -662,6 +662,33 @@ BEGIN
 				WHERE CAST(CheckinDate AS DATE) = TRY_CONVERT(DATE, CheckinDateKey)
 				AND CAST(CheckoutDate AS DATE) = TRY_CONVERT(DATE, CheckoutDateKey)
 			)
+			Insert into silver.FactEncounter
+			(
+				Encounter_ID,
+				Patient_ID,
+				Disease_ID,
+				ResponsibleDoctorID,
+				Insurance_Key,
+				RoomKey,
+				CheckinDate,
+				CheckinTime,
+				CheckoutDate,
+				CheckoutTime,
+				Patient_Severity_Score,
+				RadiologyType,
+				RadiologyProcedureCount,
+				EndoscopyType,
+				EndoscopyProcedureCount,
+				CompanionPresent
+			)
+			Select Encounter_ID,Patient_ID,Disease_ID,
+			ResponsibleDoctorID,Insurance_Key,RoomKey,
+			CheckinDate,CheckoutDate,CheckinTime,CheckoutTime,
+			DATEDIFF(HOUR,CheckinTime,CheckoutTime) AS LengthOfStayHours,
+			DATEDIFF(MONTH,CheckinDate,CheckoutDate) AS LengthOfStayMonth,
+			Patient_Severity_Score,RadiologyType,RadiologyProcedureCount,EndoscopyType,
+			EndoscopyProcedureCount,CompanionPresent from FactEncounter_Cleandata;
+
 
 
 			
