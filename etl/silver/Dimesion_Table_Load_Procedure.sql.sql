@@ -688,11 +688,5 @@ BEGIN
 			DATEDIFF(MONTH,CheckinDate,CheckoutDate) AS LengthOfStayMonth,
 			Patient_Severity_Score,RadiologyType,RadiologyProcedureCount,EndoscopyType,
 			EndoscopyProcedureCount,CompanionPresent from FactEncounter_Cleandata;
-
-
-
-			
-				
-			
 	
 END; 
