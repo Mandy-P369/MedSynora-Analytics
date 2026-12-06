@@ -648,10 +648,12 @@ BEGIN
 				CAST(ResponsibleDoctorID AS INT) AS ResponsibleDoctorID,
 				CAST(InsuranceKey AS INT) AS Insurance_Key,
 				CAST(RoomKey AS INT) AS RoomKey,
-				CAST(CheckinDate AS DATE) AS CheckinDate,
+				CheckinDate,
+				CheckoutDate,
+				/*CAST(CheckinDate AS DATE) AS CheckinDate,
 				CAST(CheckinDate AS TIME(0)) AS CheckinTime,
 				CAST(CheckoutDate AS DATE) AS CheckoutDate,
-				CAST(CheckoutDate AS TIME(0)) AS CheckoutTime,
+				CAST(CheckoutDate AS TIME(0)) AS CheckoutTime,*/
 				CAST(Patient_Severity_Score AS DECIMAL(10,3)) AS Patient_Severity_Score,
 				TRIM(RadiologyType) AS RadiologyType,
 				CAST(RadiologyProcedureCount AS INT) AS RadiologyProcedureCount,
@@ -671,22 +673,60 @@ BEGIN
 				Insurance_Key,
 				RoomKey,
 				CheckinDate,
-				CheckinTime,
 				CheckoutDate,
-				CheckoutTime,
+				TotalDays,
+				LengthOfStayMonth,
 				Patient_Severity_Score,
 				RadiologyType,
 				RadiologyProcedureCount,
 				EndoscopyType,
 				EndoscopyProcedureCount,
-				CompanionPresent
+				CompanionPresent,
+				PatientStayTime,
+				Month_Day_Stay
 			)
 			Select Encounter_ID,Patient_ID,Disease_ID,
 			ResponsibleDoctorID,Insurance_Key,RoomKey,
-			CheckinDate,CheckoutDate,CheckinTime,CheckoutTime,
-			DATEDIFF(HOUR,CheckinTime,CheckoutTime) AS LengthOfStayHours,
+			CheckinDate,CheckoutDate,/*CheckinTime,CheckoutTime,
+			DATEDIFF(HOUR,CheckinTime,CheckoutTime) AS LengthOfStayHours,*/
+			--------------------------------------------------------------
+			--Find the total months as days :
+			DATEDIFF(DAY,CheckinDate,CheckoutDate) AS TotalDays,
 			DATEDIFF(MONTH,CheckinDate,CheckoutDate) AS LengthOfStayMonth,
+			--------------------------------------------------------------
 			Patient_Severity_Score,RadiologyType,RadiologyProcedureCount,EndoscopyType,
-			EndoscopyProcedureCount,CompanionPresent from FactEncounter_Cleandata;
-	
+			EndoscopyProcedureCount,CompanionPresent,
+			CONCAT
+			(
+			DATEDIFF(MINUTE,CheckinDate,CheckoutDate)/60,
+			'h','  ',
+			DATEDIFF(MINUTE,CheckinDate,CheckoutDate)%60,
+			'm','  ',
+			DATEDIFF(MINUTE,CheckinDate,CheckoutDate)%3600/60,
+			's'
+			) as patientStayTime,
+			--Condition :
+			CASE
+			WHEN DATEDIFF(DAY, CheckinDate, CheckoutDate) >= 0
+				THEN CONCAT(
+				DATEDIFF(DAY, CheckinDate, CheckoutDate) / 30,
+				' Months ',
+				DATEDIFF(DAY, CheckinDate, CheckoutDate) % 30,
+				' Days'
+				)
+			ELSE 'Invalid Stay'
+			END AS Month_Day_Stay
+			from FactEncounter_Cleandata;
+		/*
+		====================================================================
+							silver.FactLabTests
+		====================================================================
+		*/
+		PRINT 'Truncate Table silver.FacLabTests';
+		Truncate Table silver.FactLabTests;
+		PRINT 'Insert data into silver.FactLabTests';
+		--------------------------------------------------------------------
+		Select top(100) * from bronze.FactLabTests order by Patient_ID desc;
+		Select top(100) * from bronze.DimPatient order by Patient_ID desc;
+
 END; 
