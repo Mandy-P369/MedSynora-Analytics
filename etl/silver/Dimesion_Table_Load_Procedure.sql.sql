@@ -53,7 +53,7 @@ BEGIN
 							ELSE 'Others'
 						END AS AmenityCategory
 					FROM CleanData;
-
+				
 			/*
 			==========================================
 						silver.DimAllergy
@@ -551,7 +551,7 @@ BEGIN
 			Truncate Table silver.DimTreatment;
 			PRINT 'Inserting data into silver.DimTreatment';
 			-------------------------------------------------
-			Insert into silver.DimTreatment
+			Insert into silver.DimTreatment      
 			(
 			Encounter_ID,
 			Treatment_ID,
@@ -726,7 +726,180 @@ BEGIN
 		Truncate Table silver.FactLabTests;
 		PRINT 'Insert data into silver.FactLabTests';
 		--------------------------------------------------------------------
-		Select top(100) * from bronze.FactLabTests order by Patient_ID desc;
-		Select top(100) * from bronze.DimPatient order by Patient_ID desc;
+		WITH CleanedFactLabTests AS
+		(
+			SELECT 
+			TRY_CAST(LTRIM(RTRIM(Encounter_ID)) AS INT) AS Encounter_ID,
+			TRIM(Patient_ID) AS Patient_ID,
+			TRIM(Phase) AS Phase,
+			TRIM(LabType) AS LabType,
+			TRIM(TestName) AS TestName,
+			TRY_CAST(
+				REPLACE(
+					REPLACE(TRIM(TestValue), CHAR(13), ''),
+					CHAR(10), ''
+				) AS DECIMAL(18,4)
+			) AS TestValue
+			FROM bronze.FactLabTests
+		)
+		INSERT INTO silver.FactLabTests
+		(
+			Encounter_ID,
+			Patient_ID,
+			Phase,
+			LabType,
+			TestName,
+			TestValue
+		)
+		SELECT
+		Encounter_ID,
+		Patient_ID,
+		Phase,
+		CASE
+		WHEN UPPER(TRIM(LabType)) = 'CHEM' THEN 'Clinical Chemistry'
+		WHEN UPPER(TRIM(LabType)) = 'LIPIDS' THEN 'Lipid Profile'
+		WHEN UPPER(TRIM(LabType)) = 'CBC' THEN 'Complete Blood Count'
+		WHEN UPPER(TRIM(LabType)) = 'CRP' THEN 'C-Reactive Protein'
+		ELSE UPPER(TRIM(LabType))
+		END AS LabType,
+		TestName,
+		TestValue
+		FROM CleanedFactLabTests;
+
+		/*
+		==========================================================
+					silver.FactTreatment
+		==========================================================
+		*/
+		PRINT 'Truncate Table silver.FactTreatment';
+		Truncate table silver.factTreatment;
+		PRINT 'Inserting table into silver.FactTreatment';
+		WITH Cleaned_Fact_Treatment AS
+		(
+			SELECT
+				-- Identifiers
+				NULLIF(TRIM(REPLACE(REPLACE(REPLACE(Encounter_ID,
+					CHAR(13), ''), CHAR(10), ''), CHAR(9), '')), '') AS Encounter_ID,
+
+				NULLIF(TRIM(REPLACE(REPLACE(REPLACE(Treatment_ID,
+					CHAR(13), ''), CHAR(10), ''), CHAR(9), '')), '') AS Treatment_ID,
+
+				-- Text standardization
+				NULLIF(TRIM(REPLACE(REPLACE(REPLACE(Treatment_Type,
+					CHAR(13), ' '), CHAR(10), ' '), CHAR(9), ' ')), '') AS Treatment_Type,
+
+				NULLIF(TRIM(REPLACE(REPLACE(REPLACE(Treatment_Name,
+					CHAR(13), ' '), CHAR(10), ' '), CHAR(9), ' ')), '') AS Treatment_Name,
+				NULLIF(TRIM(REPLACE(REPLACE(REPLACE(Follow_Up,
+					CHAR(13), ' '), CHAR(10), ' '), CHAR(9), ' ')), '') AS Follow_Up,
+				NULLIF(TRIM(REPLACE(REPLACE(REPLACE(Complications,
+					CHAR(13), ' '), CHAR(10), ' '), CHAR(9), ' ')), '') AS Complication,
+				-- Integer conversion
+				TRY_CONVERT(INT, NULLIF(TRIM(Drug_Boxes_Used), '')) AS Drug_Boxes_Used,
+				TRY_CONVERT(INT, NULLIF(TRIM(Therapy_Sessions), '')) AS Therapy_Sessions,
+				-- Cost conversion
+				TRY_CONVERT(DECIMAL(18,2), NULLIF(TRIM(Drug_Cost), '')) AS Drug_Cost,
+				TRY_CONVERT(DECIMAL(18,2), NULLIF(TRIM(Surgery_Cost), '')) AS Surgery_Cost,
+				TRY_CONVERT(DECIMAL(18,2), NULLIF(TRIM(Post_Surgery_Care_Cost), '')) AS Post_Surgery_Care_Cost,
+				TRY_CONVERT(DECIMAL(18,2), NULLIF(TRIM(Education_Rehab_Cost), '')) AS Education_Rehab_Cost,
+				-- Quantity conversion
+				TRY_CONVERT(DECIMAL(18,3), NULLIF(TRIM(Hospital_Drug_Quantity), '')) AS Hospital_Drug_Quantity,
+				TRY_CONVERT(DECIMAL(18,3), NULLIF(TRIM(Discharge_Drug_Quantity), '')) AS Discharge_Drug_Quantity,
+				TRY_CONVERT(DECIMAL(18,3), NULLIF(
+							TRIM(REPLACE(REPLACE(Total_Drug_Quantity, CHAR(13), ''), CHAR(10), '')),
+							''
+						)) AS Total_Drug_Quantity
+				  FROM bronze.FactTreatment
+				)
+				INSERT INTO silver.FactTreatment
+				(
+					Encounter_ID,
+					Treatment_ID,
+					Treatment_Type,
+					Treatment_Name,
+					Follow_Up,
+					Complications,
+					Drug_Boxes_Used,
+					Therapy_Sessions,
+					Drug_Cost,
+					Surgery_Cost,
+					Post_Surgery_Care_Cost,
+					Education_Rehab_Cost,
+					Hospital_Drug_Quantity,
+					Discharge_Drug_Quantity,
+					Total_Drug_Quantity
+				)
+				SELECT
+					Encounter_ID,
+					Treatment_ID,
+					Treatment_Type,
+					Treatment_Name,
+					Follow_Up,
+					Complication,
+					Drug_Boxes_Used,
+					Therapy_Sessions,
+					Drug_Cost,
+					Surgery_Cost,
+					Post_Surgery_Care_Cost,
+					Education_Rehab_Cost,
+					Hospital_Drug_Quantity,
+					Discharge_Drug_Quantity,
+					Total_Drug_Quantity
+
+					-- Future calculated columns can be added here
+				FROM Cleaned_Fact_Treatment;
+
+		/*
+		=================================================================
+						silver.FactTreatmentCost
+		=================================================================
+		*/
+		PRINT 'Truncate Table silver.FactTreatmentCost';
+		TRUNCATE TABLE silver.FactTreatmentCost;
+
+		PRINT 'Inserting data into silver.FactTreatmentCost';
+
+		WITH Cleaned_Fact_Treatment_Cost AS
+		(
+			SELECT
+				NULLIF(TRIM(Encounter_ID), '') AS Encounter_ID,
+				NULLIF(TRIM(Treatment_ID), '') AS Treatment_ID,
+				TRY_CONVERT(DECIMAL(18,2), NULLIF(TRIM(Drug_Cost), '')) AS Drug_Cost,
+				TRY_CONVERT(DECIMAL(18,2), NULLIF(TRIM(Surgery_Cost), '')) AS Surgery_Cost,
+				TRY_CONVERT(DECIMAL(18,2), NULLIF(TRIM(Post_Surgery_Care_Cost), '')) AS Post_Surgery_Care_Cost,
+				TRY_CONVERT(DECIMAL(18,2), NULLIF(TRIM(Education_Rehab_Cost), '')) AS Education_Rehab_Cost,
+				TRY_CONVERT(DECIMAL(18,3), NULLIF(TRIM(Hospital_Drug_Quantity), '')) AS Hospital_Drug_Quantity,
+				TRY_CONVERT(DECIMAL(18,3), NULLIF(
+					TRIM(REPLACE(REPLACE(Discharge_Drug_Quantity, CHAR(13), ''), CHAR(10), '')),
+					''
+				)) AS Discharge_Drug_Quantity,
+				TRY_CONVERT(DECIMAL(18,3), NULLIF(
+					TRIM(REPLACE(REPLACE(Total_Drug_Quantity, CHAR(13), ''), CHAR(10), '')),
+					''
+				)) AS Total_Drug_Quantity
+			FROM bronze.FactTreatmentCost
+		)
+		INSERT INTO silver.FactTreatmentCost
+		(
+			Encounter_ID,
+			Treatment_ID,
+			Drug_Cost,
+			Surgery_Cost,
+			Post_Surgery_Care_Cost,
+			Education_Rehab_Cost,
+			Hospital_Drug_Quantity,
+			Discharge_Drug_Quantity,
+			Total_Drug_Quantity
+		)
+		SELECT *
+		FROM Cleaned_Fact_Treatment_Cost;
+
+		/*
+		===========================================================
+							silver.FactVitals
+		===========================================================
+		*/
+		Select top(100)* from bronze.FactVitals ; 
+
 
 END; 
