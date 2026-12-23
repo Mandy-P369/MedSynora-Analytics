@@ -899,7 +899,38 @@ BEGIN
 							silver.FactVitals
 		===========================================================
 		*/
-		Select top(100)* from bronze.FactVitals ; 
-
-
+		PRINT 'Truncate Table silver.FactVitals';
+		Truncate Table silver.FactVitals;
+		PRINT 'Inserting data into the silver.FactVitals';
+		WITH Cleaned_Fact_Vitals AS
+		(
+			SELECT
+			Encounter_ID,
+				HeartRate,
+				CASE
+					WHEN HeartRate IS NULL
+					  OR TRIM(
+							REPLACE(
+								REPLACE(HeartRate, CHAR(13), ''),
+								CHAR(10), ''
+							)
+						 ) = ''
+						THEN 0
+					ELSE TRY_CONVERT(
+						DECIMAL(18,2),
+						TRIM(
+							REPLACE(
+								REPLACE(HeartRate, CHAR(13), ''),
+								CHAR(10), ''
+							)
+						)
+					)
+				END AS Clean_HeartRate
+			FROM bronze.FactVitals
+		)
+		SELECT
+		Encounter_ID,
+			HeartRate,
+			CAST(HeartRate AS DECIMAL(18,2)) AS Clean_HeartRate
+		FROM Cleaned_Fact_Vitals where Encounter_ID = '2156';
 END; 
