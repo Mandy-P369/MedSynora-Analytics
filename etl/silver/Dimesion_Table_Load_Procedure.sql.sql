@@ -1,5 +1,6 @@
 CREATE OR ALTER PROCEDURE silver.load_silver AS
 BEGIN
+		BEGIN TRY
 		/*
 		==================================================
 				silver.AdditionalService
@@ -13,7 +14,6 @@ BEGIN
 					(
 						SELECT
 							CAST(AdditionalServiceID AS INT) as AdditionalServiceID,
-							ServiceName,
 							TRIM(
 								REPLACE(
 									REPLACE(ServiceName, CHAR(13), ''),
@@ -30,7 +30,7 @@ BEGIN
 					)
 					SELECT
 						AdditionalServiceID,
-						ServiceName,
+						CleanServiceName,
 						CASE
 							WHEN CleanServiceName IN
 								('Family Accommodation', 'Luxury Toiletries')
@@ -466,12 +466,13 @@ BEGIN
 					TRIM(Gender) AS Gender,
 					CAST(Height AS INT) AS Height,
 					TRIM([Marital Status]) as [Marital Status],
-					TRIM([Nationality]) AS Nationality
+					TRIM([Nationality]) AS Nationality,
+					DATEDIFF(YEAR,[Birth Date],GETDATE()) as age
 				FROM bronze.DimPatient
 			)
 			--------------------------------------
 			--Insert statement
-			Insert into silver.DimPatient
+			/*Insert into silver.DimPatient
 			(
 			Patient_ID,
 			Patient_Prefix,
@@ -484,7 +485,7 @@ BEGIN
 			Nationality,
 			Year_age,
 			Patient_Generation
-			)
+			)*/
 			--------------------------------------
 			SELECT
 			Patient_ID,
@@ -496,7 +497,6 @@ BEGIN
 			weight,
 			[Marital Status],
 			Nationality,
-			DATEDIFF(YEAR,CAST([Birth Date] AS DATE), GETDATE()) AS Year_age,
 			--------------------------------------
 			CASE
 			WHEN YEAR([Birth Date]) BETWEEN 2013 AND GETDATE() THEN 'Gen Alpha'
@@ -509,7 +509,14 @@ BEGIN
 			WHEN YEAR([Birth Date]) BETWEEN 1883 AND 1900 THEN 'Lost'
 			WHEN YEAR([Birth Date]) <= 1883 THEN 'Missionary'
 			ELSE 'Unknown'
-			END AS Patient_Generation
+			END AS Patient_Generation,
+			age
+			--------------------------------------
+			/*CASE
+			 WHEN DATEADD(YEAR,DATEDIFF(YEAR,[Birth Date],GETDATE()),[Birth Date])>
+					CAST(GETDATE() AS DATE)
+					THEN 1 ELSE 0
+			END AS age*/
 			--------------------------------------
 			/*
 			DATEDIFF(MONTH,CAST([Birth Date] AS DATE),GETDATE()) AS month_age,
@@ -639,32 +646,55 @@ BEGIN
 			Truncate Table silver.FactEncounter;
 			PRINT 'Insert data into silver.FactEncounter';
 			-----------------------------------------------------
-			WITH FactEncounter_Cleandata AS
+			WITH FactEncounter_CleanData AS
 			(
-				SELECT 
-				CAST(Encounter_ID AS INT) AS Encounter_ID,
-				TRIM(Patient_ID) AS Patient_ID,
-				CAST(Disease_ID AS INT) AS Disease_ID,
-				CAST(ResponsibleDoctorID AS INT) AS ResponsibleDoctorID,
-				CAST(InsuranceKey AS INT) AS Insurance_Key,
-				CAST(RoomKey AS INT) AS RoomKey,
-				CheckinDate,
-				CheckoutDate,
-				/*CAST(CheckinDate AS DATE) AS CheckinDate,
-				CAST(CheckinDate AS TIME(0)) AS CheckinTime,
-				CAST(CheckoutDate AS DATE) AS CheckoutDate,
-				CAST(CheckoutDate AS TIME(0)) AS CheckoutTime,*/
-				CAST(Patient_Severity_Score AS DECIMAL(10,3)) AS Patient_Severity_Score,
-				TRIM(RadiologyType) AS RadiologyType,
-				CAST(RadiologyProcedureCount AS INT) AS RadiologyProcedureCount,
-				TRIM(EndoscopyType) AS EndoscopyType,
-				CAST(EndoscopyProcedureCount AS int) AS EndoscopyProcedureCount,
-				TRIM(CompanionPresent) AS CompanionPresent
+				SELECT
+					TRY_CONVERT(INT, Encounter_ID) AS Encounter_ID,
+					TRIM(Patient_ID) AS Patient_ID,
+					TRY_CONVERT(INT, Disease_ID) AS Disease_ID,
+					TRY_CONVERT(INT, ResponsibleDoctorID) AS ResponsibleDoctorID,
+					TRY_CONVERT(INT, InsuranceKey) AS Insurance_Key,
+					TRY_CONVERT(INT, RoomKey) AS RoomKey,
+
+					TRY_CONVERT(DATETIME2, CheckinDate) AS CheckinDate,
+					TRY_CONVERT(DATETIME2, CheckoutDate) AS CheckoutDate,
+
+					TRY_CONVERT(DECIMAL(10,3), Patient_Severity_Score)
+						AS Patient_Severity_Score,
+
+					TRIM(RadiologyType) AS RadiologyType,
+					TRY_CONVERT(INT, RadiologyProcedureCount)
+						AS RadiologyProcedureCount,
+
+					TRIM(EndoscopyType) AS EndoscopyType,
+					TRY_CONVERT(INT, EndoscopyProcedureCount)
+						AS EndoscopyProcedureCount,
+
+					TRIM(CompanionPresent) AS CompanionPresent
+
 				FROM bronze.FactEncounter
-				WHERE CAST(CheckinDate AS DATE) = TRY_CONVERT(DATE, CheckinDateKey)
-				AND CAST(CheckoutDate AS DATE) = TRY_CONVERT(DATE, CheckoutDateKey)
+
+				WHERE
+					TRY_CONVERT(DATE, CheckinDate) =
+					TRY_CONVERT(DATE, CheckinDateKey)
+
+					AND TRY_CONVERT(DATE, CheckoutDate) =
+					TRY_CONVERT(DATE, CheckoutDateKey)
+
+					AND TRY_CONVERT(DATETIME2, CheckinDate) IS NOT NULL
+					AND TRY_CONVERT(DATETIME2, CheckoutDate) IS NOT NULL
+			),
+
+			FactEncounter_StayCalculation AS
+			(
+				SELECT
+					*,
+					DATEDIFF(SECOND, CheckinDate, CheckoutDate) AS TotalStaySeconds
+
+				FROM FactEncounter_CleanData
 			)
-			Insert into silver.FactEncounter
+
+			INSERT INTO silver.FactEncounter
 			(
 				Encounter_ID,
 				Patient_ID,
@@ -683,41 +713,61 @@ BEGIN
 				EndoscopyProcedureCount,
 				CompanionPresent,
 				PatientStayTime,
-				Month_Day_Stay
+				Month_Day_Stay,
+				CheckinTime,
+				CheckoutTime
 			)
-			Select Encounter_ID,Patient_ID,Disease_ID,
-			ResponsibleDoctorID,Insurance_Key,RoomKey,
-			CheckinDate,CheckoutDate,/*CheckinTime,CheckoutTime,
-			DATEDIFF(HOUR,CheckinTime,CheckoutTime) AS LengthOfStayHours,*/
-			--------------------------------------------------------------
-			--Find the total months as days :
-			DATEDIFF(DAY,CheckinDate,CheckoutDate) AS TotalDays,
-			DATEDIFF(MONTH,CheckinDate,CheckoutDate) AS LengthOfStayMonth,
-			--------------------------------------------------------------
-			Patient_Severity_Score,RadiologyType,RadiologyProcedureCount,EndoscopyType,
-			EndoscopyProcedureCount,CompanionPresent,
-			CONCAT
-			(
-			DATEDIFF(MINUTE,CheckinDate,CheckoutDate)/60,
-			'h','  ',
-			DATEDIFF(MINUTE,CheckinDate,CheckoutDate)%60,
-			'm','  ',
-			DATEDIFF(MINUTE,CheckinDate,CheckoutDate)%3600/60,
-			's'
-			) as patientStayTime,
-			--Condition :
-			CASE
-			WHEN DATEDIFF(DAY, CheckinDate, CheckoutDate) >= 0
-				THEN CONCAT(
-				DATEDIFF(DAY, CheckinDate, CheckoutDate) / 30,
-				' Months ',
-				DATEDIFF(DAY, CheckinDate, CheckoutDate) % 30,
-				' Days'
-				)
-			ELSE 'Invalid Stay'
-			END AS Month_Day_Stay
-			from FactEncounter_Cleandata;
-		/*
+
+			SELECT
+				Encounter_ID,
+				Patient_ID,
+				Disease_ID,
+				ResponsibleDoctorID,
+				Insurance_Key,
+				RoomKey,
+				CheckinDate,
+				CheckoutDate,
+				-- Total stay in days
+				DATEDIFF(DAY, CheckinDate, CheckoutDate) AS TotalDays,
+
+				-- Calendar month boundaries crossed
+				DATEDIFF(MONTH, CheckinDate, CheckoutDate) AS LengthOfStayMonth,
+
+				Patient_Severity_Score,
+				RadiologyType,
+				RadiologyProcedureCount,
+				EndoscopyType,
+				EndoscopyProcedureCount,
+				CompanionPresent,
+
+				-- Patient stay duration
+				CASE
+					WHEN TotalStaySeconds >= 0 THEN
+						CONCAT(
+							TotalStaySeconds / 3600, 'h ',
+							(TotalStaySeconds % 3600) / 60, 'm ',
+							TotalStaySeconds % 60, 's'
+						)
+					ELSE 'Invalid Stay'
+				END AS PatientStayTime,
+
+				-- Approximate month and day calculation
+				CASE
+					WHEN TotalStaySeconds >= 0 THEN
+						CONCAT(
+							(TotalStaySeconds / 86400) / 30,
+							' Months ',
+							(TotalStaySeconds / 86400) % 30,
+							' Days'
+						)
+					ELSE 'Invalid Stay'
+				END AS Month_Day_Stay,
+				-- Check-in and check-out time
+				CAST(CheckinDate AS TIME(0)) AS CheckinTime,
+				CAST(CheckoutDate AS TIME(0)) AS CheckoutTime
+
+			FROM FactEncounter_StayCalculation;	
+/*
 		====================================================================
 							silver.FactLabTests
 		====================================================================
@@ -765,7 +815,6 @@ BEGIN
 		TestName,
 		TestValue
 		FROM CleanedFactLabTests;
-
 		/*
 		==========================================================
 					silver.FactTreatment
@@ -848,7 +897,6 @@ BEGIN
 
 					-- Future calculated columns can be added here
 				FROM Cleaned_Fact_Treatment;
-
 		/*
 		=================================================================
 						silver.FactTreatmentCost
@@ -928,9 +976,28 @@ BEGIN
 				END AS Clean_HeartRate
 			FROM bronze.FactVitals
 		)
+		Insert into silver.FactVitals
+		(
+			Encounter_ID,
+			HeartRate
+		)
 		SELECT
 		Encounter_ID,
 			HeartRate,
 			CAST(HeartRate AS DECIMAL(18,2)) AS Clean_HeartRate
-		FROM Cleaned_Fact_Vitals where Encounter_ID = '2156';
+		FROM Cleaned_Fact_Vitals;
+
+		COMMIT Transaction;
+		END TRY
+		BEGIN CATCH
+
+			if @@trancount>0
+				rollback transaction;
+
+			print 'Error Message'+Error_Message();
+		END CATCH 
 END; 
+
+
+
+
