@@ -129,7 +129,7 @@ LEFT JOIN silver.DimDoctor doc
 LEFT JOIN silver.DimInsurance ins
     ON fe.Insurance_Key = ins.InsuranceKey;
 /*
-Select top(10)* from silver.FactEncounter ; 
+Select top(10)* from silver.FactEncounter;
 Select top(10)* from silver.DimPatient ;
 Select top(10)* from silver.DimDisease;
 Select top(10)* from silver.DimDoctor;
@@ -138,6 +138,6 @@ Select top(10)* from bronze.DimRoom;
 Select top(10)* from silver.DimDisease;
 Select top(10)* from silver.DimPatient;
 */
-
 Select * from gold.vw_EncounterAnalysis;
-Select count(table_name) from INFORMATION_SCHEMA.tables where table_type = 'BASE TABLE' and Table_schema = 'bronze';
+
+
