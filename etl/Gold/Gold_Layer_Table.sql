@@ -86,39 +86,42 @@
 -- GRAIN:
 -- One row per Encounter_ID.
 -- ============================================================
-
 CREATE OR ALTER VIEW gold.vw_EncounterAnalysis
 AS
 SELECT
-    -- Encounter identification
+    --Encounter identification
     fe.Encounter_ID,
     fe.Patient_ID,
-    -- Patient information
+    --Patient information
     dp.FullName as Patient_name,
     dp.Gender,
     dp.Year_age,
-    -- Disease information
+    --Disease information
     dd.[Admission Diagnosis] AS disease_name,
-    -- Doctor information
+    --Doctor information
     doc.Doctor_Name AS doctor_name,
     doc.Medical_Unit,
-    -- Insurance information
+    --Insurance information
     ins.[Insurance Plan Name] AS insurance_name,
-    -- Room information
-    -- Encounter dates and times
-    fe.CheckinDate,
-    fe.CheckinTime,
-    fe.CheckoutDate,
-    fe.CheckoutTime,
-    -- Patient severity
-    fe.Patient_Severity_Score,
-    -- Encounter-related procedures
+	--Room Information
+	dr.Room_Type,
+	--Service name
+	--ads.ServiceName,
+	 --Encounter-related procedures
     fe.RadiologyType,
     fe.RadiologyProcedureCount,
     fe.EndoscopyType,
     fe.EndoscopyProcedureCount,
-    -- Additional information
-    fe.CompanionPresent
+	--Patient severity
+    fe.Patient_Severity_Score,
+    --Additional information
+    fe.CompanionPresent,
+    --Encounter dates and times
+    fe.CheckinDate,
+    fe.CheckinTime,
+    fe.CheckoutDate,
+    fe.CheckoutTime
+	--fc.CostAmount
 FROM silver.FactEncounter fe
 LEFT JOIN silver.DimPatient dp
     ON fe.Patient_ID = dp.Patient_ID
@@ -127,17 +130,27 @@ LEFT JOIN silver.DimDisease dd
 LEFT JOIN silver.DimDoctor doc
     ON fe.ResponsibleDoctorID = doc.Doctor_ID
 LEFT JOIN silver.DimInsurance ins
-    ON fe.Insurance_Key = ins.InsuranceKey;
-/*
-Select top(10)* from silver.FactEncounter;
-Select top(10)* from silver.DimPatient ;
-Select top(10)* from silver.DimDisease;
-Select top(10)* from silver.DimDoctor;
-Select top(10) * from silver.DimInsurance;
-Select top(10)* from bronze.DimRoom;
-Select top(10)* from silver.DimDisease;
-Select top(10)* from silver.DimPatient;
-*/
-Select * from gold.vw_EncounterAnalysis;
+    ON fe.Insurance_Key = ins.InsuranceKey
+LEFT JOIN silver.DimRoom dr
+ON fe.RoomKey = dr.RoomKey;
+/*left join silver.BridgeEncounterAdditionalServices beas
+ON beas.Encounter_ID = fe.Encounter_ID
+left join silver.AdditionalService ads
+ON ads.AdditionalServiceID = beas.AdditionalServiceID;
+left join silver.FactCost fc
+ON fe.Encounter_ID = fc.Encounter_ID;*/
 
+-------------------------------------------------
+--gold.vw_Patients
+create view gold.vw_patients
+AS
+Select 
+dp.Patient_ID,
+dp.FullName,
+dp.gender,
+dp.[Birth Date],
+DATEDIFF(year,dp.[Birth Date],GETDATE()) as age,
+dp.[Birth Date],
+from
+silver.DimPatient dp;
 
