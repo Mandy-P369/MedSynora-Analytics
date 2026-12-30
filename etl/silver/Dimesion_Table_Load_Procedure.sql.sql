@@ -1,11 +1,12 @@
 CREATE OR ALTER PROCEDURE silver.load_silver AS
 BEGIN
-		BEGIN TRY
 		/*
 		==================================================
 				silver.AdditionalService
 		==================================================
 		*/
+		BEGIN TRY
+			BEGIN TRANSACTION;
 		PRINT 'Truncating Table silver.AdditionalService';
 		TRUNCATE TABLE silver.AdditionalService;
 		PRINT 'Insert data into silver.AdditionalService';
@@ -53,12 +54,22 @@ BEGIN
 							ELSE 'Others'
 						END AS AmenityCategory
 					FROM CleanData;
+			COMMIT TRANSACTION;
+		END TRY
+		BEGIN CATCH
+			IF @@TRANCOUNT > 0
+				ROLLBACK TRANSACTION;
+			PRINT 'Error loading Truncating Table silver.AdditionalService: ' + ERROR_MESSAGE();
+		END CATCH
+
 				
 			/*
 			==========================================
 						silver.DimAllergy
 			==========================================
 			*/
+		BEGIN TRY
+			BEGIN TRANSACTION;
 		PRINT 'truncating table silver.DimAllergy';
 		Truncate Table silver.DimAllergy;
 		PRINT 'Inserting data into silver.DimAllergy';
@@ -149,13 +160,23 @@ BEGIN
 						THEN 'Food Additive'
 						ELSE 'Other'
 					END AS AllergyCategory
-				FROM DimAllergy_CleanData ; 
+				FROM DimAllergy_CleanData ;
+			COMMIT TRANSACTION;
+		END TRY
+		BEGIN CATCH
+			IF @@TRANCOUNT > 0
+				ROLLBACK TRANSACTION;
+			PRINT 'Error loading truncating table silver.DimAllergy: ' + ERROR_MESSAGE();
+		END CATCH
+ 
 
 		/*
 		====================================================================
 						silver.BridgeEncounterAdditionalService
 		====================================================================
 		*/
+		BEGIN TRY
+			BEGIN TRANSACTION;
 		PRINT 'Truncating Table silver.BridgeEncounterAdditionalService';
 		Truncate Table silver.BridgeEncounterAdditionalServices ; 
 		PRINT 'Inserting data into the silver.BridgeEncounterAdditionalService';
@@ -187,6 +208,14 @@ BEGIN
 					) AS INT
 				) AS AdditionalServiceID
 			FROM bronze.BridgeEncounterAdditionalServices;
+			COMMIT TRANSACTION;
+		END TRY
+		BEGIN CATCH
+			IF @@TRANCOUNT > 0
+				ROLLBACK TRANSACTION;
+			PRINT 'Error loading Truncating Table silver.BridgeEncounterAdditionalService: ' + ERROR_MESSAGE();
+		END CATCH
+
 
 
 			/*
@@ -194,6 +223,8 @@ BEGIN
 							silver.BridgeEncounterDoctor
 			=================================================================
 			*/
+		BEGIN TRY
+			BEGIN TRANSACTION;
 			PRINT 'Truncating Table silver.BridgeEncounterDoctor';
 			Truncate Table silver.BridgeEncounterDoctor;
 			PRINT 'Inserting data into the silver.BridgeEncounterDoctor';
@@ -224,12 +255,22 @@ BEGIN
 				) AS Doctor_ID
 			FROM 
 			bronze.BridgeEncounterDoctor;
+			COMMIT TRANSACTION;
+		END TRY
+		BEGIN CATCH
+			IF @@TRANCOUNT > 0
+				ROLLBACK TRANSACTION;
+			PRINT 'Error loading Truncating Table silver.BridgeEncounterDoctor: ' + ERROR_MESSAGE();
+		END CATCH
+
 
 			/*
 			===========================================================
 							 silver.DimChronicDisease
 			===========================================================
 			*/
+		BEGIN TRY
+			BEGIN TRANSACTION;
 			PRINT 'Truncaiting Table silver.DimChronicDisease';
 			Truncate Table silver.DimChronicDisease;
 			PRINT 'Inserting data into silver.DimChronicDisease';
@@ -249,12 +290,22 @@ BEGIN
 			) AS ChronicDiseaseID,
 			ChronicDiseaseName
 			FROM bronze.DimChronicDisease;
+			COMMIT TRANSACTION;
+		END TRY
+		BEGIN CATCH
+			IF @@TRANCOUNT > 0
+				ROLLBACK TRANSACTION;
+			PRINT 'Error loading Truncaiting Table silver.DimChronicDisease: ' + ERROR_MESSAGE();
+		END CATCH
+
 
 			/*
 			===============================================================
 									silver.DimDate
 			===============================================================
 			*/
+		BEGIN TRY
+			BEGIN TRANSACTION;
 			PRINT 'Truncating Table silver.DimDate';
 			Truncate Table silver.DimDate;
 			PRINT 'Inserting data into silver.DimDate';
@@ -290,7 +341,15 @@ BEGIN
 			CAST([Quarter] AS INT),
 			CAST([Weekday] AS INT),
 			Date_String
-			from bronze.DimDate; 
+			from bronze.DimDate;
+			COMMIT TRANSACTION;
+		END TRY
+		BEGIN CATCH
+			IF @@TRANCOUNT > 0
+				ROLLBACK TRANSACTION;
+			PRINT 'Error loading Truncating Table silver.DimDate: ' + ERROR_MESSAGE();
+		END CATCH
+ 
 
 
 			/*
@@ -298,6 +357,8 @@ BEGIN
 							silver.DimDisease
 			==========================================================
 			*/
+		BEGIN TRY
+			BEGIN TRANSACTION;
 			PRINT 'Truncating Table silver.DimDisease';
 			Truncate Table silver.DimDisease;
 			PRINT 'Inserting data into the silver.DimDisease';
@@ -346,11 +407,21 @@ BEGIN
 					ELSE 'Unknown'
 				END AS Disease_Severity_Class
 			FROM DimDisease_CleanData;
+			COMMIT TRANSACTION;
+		END TRY
+		BEGIN CATCH
+			IF @@TRANCOUNT > 0
+				ROLLBACK TRANSACTION;
+			PRINT 'Error loading Truncating Table silver.DimDisease: ' + ERROR_MESSAGE();
+		END CATCH
+
 			/*
 			===============================================================
 								silver.DimDoctor 
 			===============================================================
 			*/
+		BEGIN TRY
+			BEGIN TRANSACTION;
 			PRINT 'Truncate Table silver.DimDoctor';
 			Truncate Table silver.DimDoctor;
 			PRINT 'Inserting data into DimDoctor';
@@ -400,11 +471,21 @@ BEGIN
 			Medical_Unit,
 			[Max Patient Count]
 			FROM DimDoctor_CleanData;
+			COMMIT TRANSACTION;
+		END TRY
+		BEGIN CATCH
+			IF @@TRANCOUNT > 0
+				ROLLBACK TRANSACTION;
+			PRINT 'Error loading Truncate Table silver.DimDoctor: ' + ERROR_MESSAGE();
+		END CATCH
+
 			/*
 			=============================================================
 								silver.DimInsurance
 			=============================================================
 			*/
+		BEGIN TRY
+			BEGIN TRANSACTION;
 			PRINT 'Truncating Table silver.DimInsurance';
 			Truncate Table silver.DimInsurance;
 			PRINT 'Inserting data into silver.DinInsurance';
@@ -445,12 +526,22 @@ BEGIN
 					)
 				) AS Partial_Coverage_Treatments
 			FROM bronze.DimInsurance;
+			COMMIT TRANSACTION;
+		END TRY
+		BEGIN CATCH
+			IF @@TRANCOUNT > 0
+				ROLLBACK TRANSACTION;
+			PRINT 'Error loading Truncating Table silver.DimInsurance: ' + ERROR_MESSAGE();
+		END CATCH
+
 
 			/*
 			====================================================
 							silver.DimPatient
 			====================================================
 			*/
+		BEGIN TRY
+			BEGIN TRANSACTION;
 			PRINT 'Truncating Table silver.DimPatient';
 			Truncate Table silver.DimPatient;
 			PRINT 'Inserting data into silver.DimPatient';
@@ -472,7 +563,7 @@ BEGIN
 			)
 			--------------------------------------
 			--Insert statement
-			/*Insert into silver.DimPatient
+			Insert into silver.DimPatient
 			(
 			Patient_ID,
 			Patient_Prefix,
@@ -485,7 +576,7 @@ BEGIN
 			Nationality,
 			Year_age,
 			Patient_Generation
-			)*/
+			)
 			--------------------------------------
 			SELECT
 			Patient_ID,
@@ -497,6 +588,7 @@ BEGIN
 			weight,
 			[Marital Status],
 			Nationality,
+			age,
 			--------------------------------------
 			CASE
 			WHEN YEAR([Birth Date]) BETWEEN 2013 AND GETDATE() THEN 'Gen Alpha'
@@ -509,8 +601,7 @@ BEGIN
 			WHEN YEAR([Birth Date]) BETWEEN 1883 AND 1900 THEN 'Lost'
 			WHEN YEAR([Birth Date]) <= 1883 THEN 'Missionary'
 			ELSE 'Unknown'
-			END AS Patient_Generation,
-			age
+			END AS Patient_Generation
 			--------------------------------------
 			/*CASE
 			 WHEN DATEADD(YEAR,DATEDIFF(YEAR,[Birth Date],GETDATE()),[Birth Date])>
@@ -522,6 +613,14 @@ BEGIN
 			DATEDIFF(MONTH,CAST([Birth Date] AS DATE),GETDATE()) AS month_age,
 			DATEDIFF(DAY,CAST([Birth Date] AS DATE),GETDATE()) AS days_age*/
 			FROM cte;
+			COMMIT TRANSACTION;
+		END TRY
+		BEGIN CATCH
+			IF @@TRANCOUNT > 0
+				ROLLBACK TRANSACTION;
+			PRINT 'Error loading Truncating Table silver.DimPatient: ' + ERROR_MESSAGE();
+		END CATCH
+
 
 
 			/*
@@ -529,31 +628,57 @@ BEGIN
 							silver.DimSpecialTest
 			=================================================
 			*/
+		BEGIN TRY
+			BEGIN TRANSACTION;
 			PRINT 'Truncating Table silver.DimSpecialTest';
 			Truncate Table silver.DimSpecialTest ; 
 			PRINT 'Inserting data into silver.DimSpecialTest';
 			--------------------------------------------
-			Insert into silver.DimSpecialTest
+			INSERT INTO silver.DimSpecialTest
 			(
-				Encounter_ID,
-				Test_ID,
-				Test_Phase,
-				Test_Name,
-				Test_Result
+			Encounter_ID,
+			Test_ID,
+			Test_Phase,
+			Test_Name,
+			Test_Result
 			)
-			SELECT 
+			SELECT
 			CAST(TRIM(Encounter_ID) AS INT) AS Encounter_ID,
 			CAST(TRIM(Test_ID) AS INT) AS Test_ID,
 			TRIM(Test_Phase) AS Test_Phase,
 			TRIM(Test_Name) AS Test_Name,
-			CAST(TRIM(REPLACE(Test_Result, CHAR(13), '')) AS NUMERIC(7,2)) AS Test_Result
-			FROM bronze.DimSpecialTest;
+			Test_Result,
+			TRY_CONVERT(
+			NUMERIC(7,2),
+			TRIM(
+			CASE
+				WHEN CHARINDEX(',', Test_Result) > 0
+				THEN SUBSTRING(
+					Test_Result,
+					CHARINDEX(',', Test_Result) + 1,
+					LEN(Test_Result)
+				)
+				ELSE Test_Result
+			END
+			)
+			) AS Test_Result_change
+			FROM bronze.DimSpecialTest order by Test_Result desc;
+			COMMIT TRANSACTION;
+		END TRY
+		BEGIN CATCH
+			IF @@TRANCOUNT > 0
+				ROLLBACK TRANSACTION;
+			PRINT 'Error loading Truncating Table silver.DimSpecialTest: ' + ERROR_MESSAGE();
+		END CATCH
+
 
 			/*
 			==================================================
 						silver.DimTreatment
 			==================================================
 			*/
+		BEGIN TRY
+			BEGIN TRANSACTION;
 			PRINT 'Truncating Table siver.DimTreatment';
 			Truncate Table silver.DimTreatment;
 			PRINT 'Inserting data into silver.DimTreatment';
@@ -610,6 +735,14 @@ BEGIN
 					) AS INT
 				) AS Therapy_Sessions
 			FROM bronze.DimTreatment;
+			COMMIT TRANSACTION;
+		END TRY
+		BEGIN CATCH
+			IF @@TRANCOUNT > 0
+				ROLLBACK TRANSACTION;
+			PRINT 'Error loading Truncating Table siver.DimTreatment: ' + ERROR_MESSAGE();
+		END CATCH
+
 
 
 			/*
@@ -617,6 +750,8 @@ BEGIN
 							silver.FactCost
 			================================================
 			*/
+		BEGIN TRY
+			BEGIN TRANSACTION;
 			PRINT 'Truncating Table silver.FactCost';
 			Truncate Table silver.FactCost;
 			PRINT 'Inserting data into silver.FactCost'
@@ -636,62 +771,44 @@ BEGIN
 			) AS CostAmount
 			from bronze.FactCost
 		where CAST(Encounter_ID AS INT) IS NOT NULL;
+			COMMIT TRANSACTION;
+		END TRY
+		BEGIN CATCH
+			IF @@TRANCOUNT > 0
+				ROLLBACK TRANSACTION;
+			PRINT 'Error loading Truncating Table silver.FactCost: ' + ERROR_MESSAGE();
+		END CATCH
+
 
 			/*
 			=====================================================
 							silver.FactEncounter
 			=====================================================
 			*/
+		BEGIN TRY
+			BEGIN TRANSACTION;
 			PRINT 'Truncate table silver.FactEncounter';
 			Truncate Table silver.FactEncounter;
 			PRINT 'Insert data into silver.FactEncounter';
 			-----------------------------------------------------
-			WITH FactEncounter_CleanData AS
+			WITH FactEncounter_Cleandata AS
 			(
 				SELECT
-					TRY_CONVERT(INT, Encounter_ID) AS Encounter_ID,
+					CAST(Encounter_ID AS INT) AS Encounter_ID,
 					TRIM(Patient_ID) AS Patient_ID,
-					TRY_CONVERT(INT, Disease_ID) AS Disease_ID,
-					TRY_CONVERT(INT, ResponsibleDoctorID) AS ResponsibleDoctorID,
-					TRY_CONVERT(INT, InsuranceKey) AS Insurance_Key,
-					TRY_CONVERT(INT, RoomKey) AS RoomKey,
-
-					TRY_CONVERT(DATETIME2, CheckinDate) AS CheckinDate,
-					TRY_CONVERT(DATETIME2, CheckoutDate) AS CheckoutDate,
-
-					TRY_CONVERT(DECIMAL(10,3), Patient_Severity_Score)
-						AS Patient_Severity_Score,
-
+					CAST(Disease_ID AS INT) AS Disease_ID,
+					CAST(ResponsibleDoctorID AS INT) AS ResponsibleDoctorID,
+					CAST(InsuranceKey AS INT) AS Insurance_Key,
+					CAST(RoomKey AS INT) AS RoomKey,
+					TRY_CAST(CheckinDate AS DATE) AS CheckinDate,
+					TRY_CAST(CheckoutDate AS DATE) AS CheckoutDate,
+					CAST(Patient_Severity_Score AS DECIMAL(10,3)) AS Patient_Severity_Score,
 					TRIM(RadiologyType) AS RadiologyType,
-					TRY_CONVERT(INT, RadiologyProcedureCount)
-						AS RadiologyProcedureCount,
-
+					CAST(RadiologyProcedureCount AS INT) AS RadiologyProcedureCount,
 					TRIM(EndoscopyType) AS EndoscopyType,
-					TRY_CONVERT(INT, EndoscopyProcedureCount)
-						AS EndoscopyProcedureCount,
-
+					CAST(EndoscopyProcedureCount AS INT) AS EndoscopyProcedureCount,
 					TRIM(CompanionPresent) AS CompanionPresent
-
 				FROM bronze.FactEncounter
-
-				WHERE
-					TRY_CONVERT(DATE, CheckinDate) =
-					TRY_CONVERT(DATE, CheckinDateKey)
-
-					AND TRY_CONVERT(DATE, CheckoutDate) =
-					TRY_CONVERT(DATE, CheckoutDateKey)
-
-					AND TRY_CONVERT(DATETIME2, CheckinDate) IS NOT NULL
-					AND TRY_CONVERT(DATETIME2, CheckoutDate) IS NOT NULL
-			),
-
-			FactEncounter_StayCalculation AS
-			(
-				SELECT
-					*,
-					DATEDIFF(SECOND, CheckinDate, CheckoutDate) AS TotalStaySeconds
-
-				FROM FactEncounter_CleanData
 			)
 
 			INSERT INTO silver.FactEncounter
@@ -713,9 +830,7 @@ BEGIN
 				EndoscopyProcedureCount,
 				CompanionPresent,
 				PatientStayTime,
-				Month_Day_Stay,
-				CheckinTime,
-				CheckoutTime
+				Month_Day_Stay
 			)
 
 			SELECT
@@ -727,10 +842,15 @@ BEGIN
 				RoomKey,
 				CheckinDate,
 				CheckoutDate,
-				-- Total stay in days
+
+				--------------------------------------------------------------
+				-- Calculate total stay in days
+				--------------------------------------------------------------
 				DATEDIFF(DAY, CheckinDate, CheckoutDate) AS TotalDays,
 
-				-- Calendar month boundaries crossed
+				--------------------------------------------------------------
+				-- Calculate month boundaries crossed
+				--------------------------------------------------------------
 				DATEDIFF(MONTH, CheckinDate, CheckoutDate) AS LengthOfStayMonth,
 
 				Patient_Severity_Score,
@@ -740,38 +860,50 @@ BEGIN
 				EndoscopyProcedureCount,
 				CompanionPresent,
 
-				-- Patient stay duration
-				CASE
-					WHEN TotalStaySeconds >= 0 THEN
-						CONCAT(
-							TotalStaySeconds / 3600, 'h ',
-							(TotalStaySeconds % 3600) / 60, 'm ',
-							TotalStaySeconds % 60, 's'
-						)
-					ELSE 'Invalid Stay'
-				END AS PatientStayTime,
+				--------------------------------------------------------------
+				-- Calculate patient stay duration in hours, minutes, seconds
+				--------------------------------------------------------------
+				CONCAT
+				(
+					DATEDIFF(SECOND, CheckinDate, CheckoutDate) / 3600,
+					'h ',
+					(DATEDIFF(SECOND, CheckinDate, CheckoutDate) % 3600) / 60,
+					'm ',
+					DATEDIFF(SECOND, CheckinDate, CheckoutDate) % 60,
+					's'
+				) AS PatientStayTime,
 
-				-- Approximate month and day calculation
+				--------------------------------------------------------------
+				-- Convert total days into months and remaining days
+				--------------------------------------------------------------
 				CASE
-					WHEN TotalStaySeconds >= 0 THEN
-						CONCAT(
-							(TotalStaySeconds / 86400) / 30,
-							' Months ',
-							(TotalStaySeconds / 86400) % 30,
-							' Days'
-						)
+					WHEN DATEDIFF(DAY, CheckinDate, CheckoutDate) >= 0
+					THEN CONCAT
+					(
+						DATEDIFF(DAY, CheckinDate, CheckoutDate) / 30,
+						' Months ',
+						DATEDIFF(DAY, CheckinDate, CheckoutDate) % 30,
+						' Days'
+					)
 					ELSE 'Invalid Stay'
-				END AS Month_Day_Stay,
-				-- Check-in and check-out time
-				CAST(CheckinDate AS TIME(0)) AS CheckinTime,
-				CAST(CheckoutDate AS TIME(0)) AS CheckoutTime
+				END AS Month_Day_Stay
 
-			FROM FactEncounter_StayCalculation;	
-/*
+			FROM FactEncounter_Cleandata;
+			COMMIT TRANSACTION;
+		END TRY
+		BEGIN CATCH
+			IF @@TRANCOUNT > 0
+				ROLLBACK TRANSACTION;
+			PRINT 'Error loading Truncate table silver.FactEncounter: ' + ERROR_MESSAGE();
+		END CATCH
+
+		/*
 		====================================================================
 							silver.FactLabTests
 		====================================================================
 		*/
+		BEGIN TRY
+			BEGIN TRANSACTION;
 		PRINT 'Truncate Table silver.FacLabTests';
 		Truncate Table silver.FactLabTests;
 		PRINT 'Insert data into silver.FactLabTests';
@@ -815,11 +947,22 @@ BEGIN
 		TestName,
 		TestValue
 		FROM CleanedFactLabTests;
+			COMMIT TRANSACTION;
+		END TRY
+		BEGIN CATCH
+			IF @@TRANCOUNT > 0
+				ROLLBACK TRANSACTION;
+			PRINT 'Error loading Truncate Table silver.FacLabTests: ' + ERROR_MESSAGE();
+		END CATCH
+
+
 		/*
 		==========================================================
 					silver.FactTreatment
 		==========================================================
 		*/
+		BEGIN TRY
+			BEGIN TRANSACTION;
 		PRINT 'Truncate Table silver.FactTreatment';
 		Truncate table silver.factTreatment;
 		PRINT 'Inserting table into silver.FactTreatment';
@@ -897,11 +1040,22 @@ BEGIN
 
 					-- Future calculated columns can be added here
 				FROM Cleaned_Fact_Treatment;
+			COMMIT TRANSACTION;
+		END TRY
+		BEGIN CATCH
+			IF @@TRANCOUNT > 0
+				ROLLBACK TRANSACTION;
+			PRINT 'Error loading Truncate Table silver.FactTreatment: ' + ERROR_MESSAGE();
+		END CATCH
+
+
 		/*
 		=================================================================
 						silver.FactTreatmentCost
 		=================================================================
 		*/
+		BEGIN TRY
+			BEGIN TRANSACTION;
 		PRINT 'Truncate Table silver.FactTreatmentCost';
 		TRUNCATE TABLE silver.FactTreatmentCost;
 
@@ -941,12 +1095,22 @@ BEGIN
 		)
 		SELECT *
 		FROM Cleaned_Fact_Treatment_Cost;
+			COMMIT TRANSACTION;
+		END TRY
+		BEGIN CATCH
+			IF @@TRANCOUNT > 0
+				ROLLBACK TRANSACTION;
+			PRINT 'Error loading Truncate Table silver.FactTreatmentCost: ' + ERROR_MESSAGE();
+		END CATCH
+
 
 		/*
 		===========================================================
 							silver.FactVitals
 		===========================================================
 		*/
+		BEGIN TRY
+			BEGIN TRANSACTION;
 		PRINT 'Truncate Table silver.FactVitals';
 		Truncate Table silver.FactVitals;
 		PRINT 'Inserting data into the silver.FactVitals';
@@ -982,22 +1146,16 @@ BEGIN
 			HeartRate
 		)
 		SELECT
-		Encounter_ID,
-			HeartRate,
-			CAST(HeartRate AS DECIMAL(18,2)) AS Clean_HeartRate
+			Encounter_ID,
+			Clean_HeartRate
 		FROM Cleaned_Fact_Vitals;
-
-		COMMIT Transaction;
+			COMMIT TRANSACTION;
 		END TRY
 		BEGIN CATCH
+			IF @@TRANCOUNT > 0
+				ROLLBACK TRANSACTION;
+			PRINT 'Error loading Truncate Table silver.FactVitals: ' + ERROR_MESSAGE();
+		END CATCH
 
-			if @@trancount>0
-				rollback transaction;
 
-			print 'Error Message'+Error_Message();
-		END CATCH 
 END; 
-
-
-
-
