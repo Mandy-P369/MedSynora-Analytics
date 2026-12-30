@@ -168,7 +168,7 @@ BEGIN
 		Select top 1000 * from bronze.DimDate;
 		print '---------------------';
 		/*=======================================================*/
-		/*Bronze.DimDate*/
+		/*Bronze.DimDisease*/
 		SET @start_time = GETDATE();
 		print '>> Truncating Table bronze.DimDisease.csv'; 
 		Truncate Table bronze.DimDisease;
@@ -207,28 +207,7 @@ BEGIN
 		print '---------------------';
 
 		/*=======================================================*/
-		/*Bronze.DimDoctor*/
-		SET @start_time = GETDATE();
-		print '>> Truncating Table bronze.DimInsurance.csv'; 
-		Truncate Table bronze.DimInsurance;
-		print '>> Inserting Data into : bronze.DimInsurance.csv';
-		Bulk insert bronze.DimInsurance
-		from 'C:\HEALTHCARE DATASET 700MB\MedSynora DW\DimInsurance.csv'
-		with 
-		(
-			firstrow = 2,
-			fieldterminator = ',',
-			rowterminator = '0x0a',
-			Tablock 
-		);
-		SET @end_time = GETDATE();
-		PRINT CONCAT('Load Duration: ',DATEDIFF(SECOND, @Start_time, @End_time),'seconds');
-		Select top 1000 * from bronze.DimInsurance
-		print '---------------------';
-
-
-		/*=======================================================*/
-		/*Bronze.DimDoctor*/
+		/*Bronze.DimInsurance*/
 		SET @start_time = GETDATE();
 		print '>> Truncating Table bronze.DimInsurance.csv'; 
 		Truncate Table bronze.DimInsurance;
@@ -285,7 +264,7 @@ BEGIN
 		PRINT CONCAT('Load Duration: ',DATEDIFF(SECOND, @Start_time, @End_time),'seconds');
 		Select top 1000 * from bronze.DimPatient;
 		print '---------------------';
-	/*=======================================================*/
+		/*=======================================================*/
 
 		/*Bronze.DimRoom.csv*/
 		SET @start_time = GETDATE();
@@ -307,7 +286,6 @@ BEGIN
 		print '---------------------';
 
 		/*=======================================================*/
-
 		/*Bronze.DimSpecialTest.csv*/
 		SET @start_time = GETDATE();
 		print '>> Truncating Table bronze.DimSpecialTest.csv'; 
@@ -319,14 +297,13 @@ BEGIN
 		(
 			FORMAT = 'CSV',
 			FIRSTROW = 2,
-			FIELDQUOTE = '"',
 			FIELDTERMINATOR = ',',
 			ROWTERMINATOR = '0x0a',
 			TABLOCK
 		);
 		SET @end_time = GETDATE();
 		PRINT CONCAT('Load Duration: ',DATEDIFF(SECOND, @Start_time, @End_time),'seconds');
-		Select top 1000 * from bronze.DimSpecialTest order by Test_Result;
+		Select  * from bronze.DimSpecialTest order by Test_Result desc;
 		print '---------------------';
 
 		/*=======================================================*/
@@ -527,6 +504,24 @@ BEGIN
 		SET @end_time = GETDATE();
 		PRINT CONCAT('Load Duration: ',DATEDIFF(SECOND, @Start_time, @End_time),'seconds');
 		Select top 1000 * from bronze.Patient_ChronicDisease;
-		print '---------------------'
+		print '---------------------';
+    END TRY
 
-		/*================
+    BEGIN CATCH
+
+        PRINT '=====================================';
+        PRINT 'ERROR OCCURRED WHILE LOADING BRONZE';
+        PRINT '=====================================';
+
+        PRINT CONCAT('Error Number: ', ERROR_NUMBER());
+        PRINT CONCAT('Error Message: ', ERROR_MESSAGE());
+        PRINT CONCAT('Error Line: ', ERROR_LINE());
+        PRINT CONCAT('Error Procedure: ', ERROR_PROCEDURE());
+
+        THROW;
+
+    END CATCH
+
+END;
+
+
