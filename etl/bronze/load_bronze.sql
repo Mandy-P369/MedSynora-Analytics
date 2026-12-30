@@ -494,7 +494,7 @@ BEGIN
 		print '>> Inserting Data into : bronze.Patient_ChronicDisease.csv';
 		Bulk insert bronze.Patient_ChronicDisease
 		from 'C:\HEALTHCARE DATASET 700MB\MedSynora DW\Patient_ChronicDisease.csv'
-		with 
+		with
 		(
 			firstrow = 2,
 			fieldterminator = ',',
@@ -508,11 +508,9 @@ BEGIN
     END TRY
 
     BEGIN CATCH
-
         PRINT '=====================================';
         PRINT 'ERROR OCCURRED WHILE LOADING BRONZE';
         PRINT '=====================================';
-
         PRINT CONCAT('Error Number: ', ERROR_NUMBER());
         PRINT CONCAT('Error Message: ', ERROR_MESSAGE());
         PRINT CONCAT('Error Line: ', ERROR_LINE());
