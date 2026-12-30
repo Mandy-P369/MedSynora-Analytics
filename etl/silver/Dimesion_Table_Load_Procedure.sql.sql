@@ -68,113 +68,7 @@ BEGIN
 						silver.DimAllergy
 			==========================================
 			*/
-		BEGIN TRY
-			BEGIN TRANSACTION;
-		PRINT 'truncating table silver.DimAllergy';
-		Truncate Table silver.DimAllergy;
-		PRINT 'Inserting data into silver.DimAllergy';
-		/*Inserting data into the silver.DimAllergy*/
-		WITH DimAllergy_CleanData AS
-				(
-					SELECT
-					CAST(AllergyID AS INT) AS AllergyID,
-						AllergyName,
-						TRIM(
-							REPLACE(
-								REPLACE(AllergyName, CHAR(13), ''),
-								CHAR(10), ''
-							)
-						) AS CleanAllergyName
-					FROM bronze.DimAllergy
-				)
-				INSERT INTO silver.DimAllergy
-				(
-					AllergyID,
-					AllergyName,
-					AllergyCategory
-				)
-				SELECT
-					AllergyID,
-					CleanAllergyName AS AllergyName,
-					CASE
-						WHEN CleanAllergyName IN
-						(
-							'Chia Seeds', 'Peanuts', 'Ginseng', 'Shellfish', 'Grapes',
-							'Sesame', 'Blueberries', 'Melon', 'Milk', 'Horseradish',
-							'Pumpkin', 'Zucchini', 'Basil', 'Avocado', 'Seafood', 'Beef',
-							'Raspberries', 'Garlic', 'Mushrooms', 'Eggs', 'Figs',
-							'Tree Nuts', 'Tea', 'Green Beans', 'Strawberries', 'Tomato',
-							'Soy', 'Bean', 'Peaches', 'Coffee', 'Plums', 'Cinnamon',
-							'Wheat', 'Sunflower Seeds', 'Celery', 'Cucumbers', 'Thyme',
-							'Eggplant', 'Mustard', 'Caraway', 'Citrus', 'Parsley',
-							'Pea Protein', 'Apricots', 'Cabbage', 'Spinach', 'Coconut',
-							'Cocoa', 'Poppy Seeds', 'Stevia', 'Oregano', 'Potatoes',
-							'Corn Syrup', 'Radishes', 'Pineapple', 'Chicken', 'Cranberries',
-							'Cardamom', 'Dill', 'Kiwi', 'Mint', 'Olives', 'Blackberries',
-							'Chamomile', 'Lettuce', 'Quinoa', 'Lupin', 'Rosemary', 'Bananas',
-							'Cloves', 'Gelatin', 'Barley', 'Fenugreek', 'Chickpeas',
-							'Paprika', 'Bell Peppers', 'Pear', 'Saffron'
-						)
-						THEN 'Food'
-
-						WHEN CleanAllergyName IN
-						(
-							'Penicillin', 'Aspirin', 'Antibiotics', 'Anesthetics'
-						)
-						THEN 'Medication'
-
-						WHEN CleanAllergyName IN
-						(
-							'Ragweed', 'Dust', 'Mold', 'Pollen',
-							'Cladosporium', 'Meadow Grass'
-						)
-						THEN 'Environmental'
-						WHEN CleanAllergyName IN
-						(
-							'Pet Feather', 'Dander'
-						)
-						THEN 'Animal'
-						WHEN CleanAllergyName IN
-						(
-							'Nickel', 'Latex', 'Cobalt', 'Gold', 'Silver'
-						)
-						THEN 'Contact/Material'
-
-						WHEN CleanAllergyName = 'Insect Stings'
-						THEN 'Insect'
-
-						WHEN CleanAllergyName IN
-						(
-							'Fragrance', 'Perfumes', 'Propylene Glycol',
-							'Tobacco Smoke', 'Sulfur Dioxide', 'Limonene',
-							'Isopropyl Alcohol'
-						)
-						THEN 'Chemical/Fragrance'
-						WHEN CleanAllergyName IN
-						(
-							'Azo Dyes', 'Sulfites', 'Cottonseed Oil', 'Soybean Oil',
-							'Sesame Oil', 'Caramel Coloring', 'Tartrazine',
-							'Aspartame', 'Butylated Hydroxytoluene (BHT)',
-							'Yellow Dye No. 5', 'Bromine'
-						)
-						THEN 'Food Additive'
-						ELSE 'Other'
-					END AS AllergyCategory
-				FROM DimAllergy_CleanData ;
-			COMMIT TRANSACTION;
-		END TRY
-		BEGIN CATCH
-			IF @@TRANCOUNT > 0
-				ROLLBACK TRANSACTION;
-			PRINT 'Error loading truncating table silver.DimAllergy: ' + ERROR_MESSAGE();
-		END CATCH
- 
-
-		/*
-		====================================================================
-						silver.BridgeEncounterAdditionalService
-		====================================================================
-		*/
+		TRZZW274
 		BEGIN TRY
 			BEGIN TRANSACTION;
 		PRINT 'Truncating Table silver.BridgeEncounterAdditionalService';
@@ -743,8 +637,6 @@ BEGIN
 			PRINT 'Error loading Truncating Table siver.DimTreatment: ' + ERROR_MESSAGE();
 		END CATCH
 
-
-
 			/*
 			================================================
 							silver.FactCost
@@ -800,17 +692,21 @@ BEGIN
 					CAST(ResponsibleDoctorID AS INT) AS ResponsibleDoctorID,
 					CAST(InsuranceKey AS INT) AS Insurance_Key,
 					CAST(RoomKey AS INT) AS RoomKey,
-					TRY_CAST(CheckinDate AS DATE) AS CheckinDate,
-					TRY_CAST(CheckoutDate AS DATE) AS CheckoutDate,
+					TRY_CONVERT(DATETIME2(0), NULLIF(LTRIM(RTRIM(CheckinDate)), ''), 105)
+				    AS CheckinDate,
+					 TRY_CONVERT(DATETIME2(0), NULLIF(LTRIM(RTRIM(CheckoutDate)), ''), 105)
+					 AS CheckoutDate,
 					CAST(Patient_Severity_Score AS DECIMAL(10,3)) AS Patient_Severity_Score,
 					TRIM(RadiologyType) AS RadiologyType,
 					CAST(RadiologyProcedureCount AS INT) AS RadiologyProcedureCount,
 					TRIM(EndoscopyType) AS EndoscopyType,
 					CAST(EndoscopyProcedureCount AS INT) AS EndoscopyProcedureCount,
-					TRIM(CompanionPresent) AS CompanionPresent
+					TRIM(CompanionPresent) AS CompanionPresent,
+					  TRY_CONVERT(TIME(0), TRY_CONVERT(DATETIME2, CheckinDate, 105)) AS CheckinTime,
+					TRY_CONVERT(TIME(0), TRY_CONVERT(DATETIME2, CheckoutDate, 105)) AS CheckoutTime
 				FROM bronze.FactEncounter
 			)
-
+			
 			INSERT INTO silver.FactEncounter
 			(
 				Encounter_ID,
@@ -821,6 +717,8 @@ BEGIN
 				RoomKey,
 				CheckinDate,
 				CheckoutDate,
+				CheckinTime,
+				CheckoutTime,
 				TotalDays,
 				LengthOfStayMonth,
 				Patient_Severity_Score,
@@ -832,7 +730,6 @@ BEGIN
 				PatientStayTime,
 				Month_Day_Stay
 			)
-
 			SELECT
 				Encounter_ID,
 				Patient_ID,
@@ -842,6 +739,8 @@ BEGIN
 				RoomKey,
 				CheckinDate,
 				CheckoutDate,
+				CheckinTime,
+				CheckoutTime,
 
 				--------------------------------------------------------------
 				-- Calculate total stay in days
@@ -889,6 +788,7 @@ BEGIN
 				END AS Month_Day_Stay
 
 			FROM FactEncounter_Cleandata;
+
 			COMMIT TRANSACTION;
 		END TRY
 		BEGIN CATCH
@@ -1155,6 +1055,37 @@ BEGIN
 			IF @@TRANCOUNT > 0
 				ROLLBACK TRANSACTION;
 			PRINT 'Error loading Truncate Table silver.FactVitals: ' + ERROR_MESSAGE();
+
+
+
+			/*
+		===========================================================
+							silver.DimRoom
+		===========================================================
+		*/
+		BEGIN TRY
+		BEGIN TRANSACTION;
+		PRINT 'Truncate Table silver.DimRoom';
+		Truncate Table silver.DimRoom;
+		PRINT 'Inserting data into the silver.DimRoom';
+		Select * from bronze.DimRoom;
+		Insert into silver.DimRoom
+		(
+			RoomKey,
+			Care_Level,
+			Room_Type
+		)
+		SELECT
+			TRIM(RoomKey) AS RoomKey,
+			TRIM(Care_Level) AS Care_Level,
+			TRIM([Room Type]) AS Room_Type
+		FROM bronze.DimRoom;
+		COMMIT TRANSACTION;
+		END TRY
+		BEGIN CATCH
+			IF @@TRANCOUNT > 0
+				ROLLBACK TRANSACTION;
+			PRINT 'Error loading Truncate Table silver.DimRoom: ' + ERROR_MESSAGE();
 		END CATCH
 
 
