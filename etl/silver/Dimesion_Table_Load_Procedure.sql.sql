@@ -68,7 +68,6 @@ BEGIN
 						silver.DimAllergy
 			==========================================
 			*/
-		TRZZW274
 		BEGIN TRY
 			BEGIN TRANSACTION;
 		PRINT 'Truncating Table silver.BridgeEncounterAdditionalService';
@@ -671,7 +670,6 @@ BEGIN
 			PRINT 'Error loading Truncating Table silver.FactCost: ' + ERROR_MESSAGE();
 		END CATCH
 
-
 			/*
 			=====================================================
 							silver.FactEncounter
@@ -682,6 +680,7 @@ BEGIN
 			PRINT 'Truncate table silver.FactEncounter';
 			Truncate Table silver.FactEncounter;
 			PRINT 'Insert data into silver.FactEncounter';
+			Select * from bronze.FactEncounter;
 			-----------------------------------------------------
 			WITH FactEncounter_Cleandata AS
 			(
@@ -692,21 +691,40 @@ BEGIN
 					CAST(ResponsibleDoctorID AS INT) AS ResponsibleDoctorID,
 					CAST(InsuranceKey AS INT) AS Insurance_Key,
 					CAST(RoomKey AS INT) AS RoomKey,
-					TRY_CONVERT(DATETIME2(0), NULLIF(LTRIM(RTRIM(CheckinDate)), ''), 105)
-				    AS CheckinDate,
-					 TRY_CONVERT(DATETIME2(0), NULLIF(LTRIM(RTRIM(CheckoutDate)), ''), 105)
-					 AS CheckoutDate,
-					CAST(Patient_Severity_Score AS DECIMAL(10,3)) AS Patient_Severity_Score,
+
+					CAST(Patient_Severity_Score AS DECIMAL(10,3))
+						AS Patient_Severity_Score,
+
 					TRIM(RadiologyType) AS RadiologyType,
-					CAST(RadiologyProcedureCount AS INT) AS RadiologyProcedureCount,
+					CAST(RadiologyProcedureCount AS INT)
+						AS RadiologyProcedureCount,
+
 					TRIM(EndoscopyType) AS EndoscopyType,
-					CAST(EndoscopyProcedureCount AS INT) AS EndoscopyProcedureCount,
+					CAST(EndoscopyProcedureCount AS INT)
+						AS EndoscopyProcedureCount,
+
 					TRIM(CompanionPresent) AS CompanionPresent,
-					  TRY_CONVERT(TIME(0), TRY_CONVERT(DATETIME2, CheckinDate, 105)) AS CheckinTime,
-					TRY_CONVERT(TIME(0), TRY_CONVERT(DATETIME2, CheckoutDate, 105)) AS CheckoutTime
+
+					TRY_CONVERT(DATETIME2, TRIM(CheckinDate), 105)
+						AS CheckinDateTime,
+
+					TRY_CONVERT(DATETIME2, TRIM(CheckoutDate), 105)
+						AS CheckoutDateTime
+
 				FROM bronze.FactEncounter
+			),
+
+			FactEncounter_Analysis AS
+			(
+				SELECT
+					*,
+					CAST(CheckinDateTime AS DATE) AS ExtractedCheckinDate,
+					CAST(CheckoutDateTime AS DATE) AS ExtractedCheckoutDate,
+					CAST(CheckinDateTime AS TIME) AS CheckinTime,
+					CAST(CheckoutDateTime AS TIME) AS CheckoutTime
+				FROM FactEncounter_Cleandata
 			)
-			
+
 			INSERT INTO silver.FactEncounter
 			(
 				Encounter_ID,
@@ -717,8 +735,6 @@ BEGIN
 				RoomKey,
 				CheckinDate,
 				CheckoutDate,
-				CheckinTime,
-				CheckoutTime,
 				TotalDays,
 				LengthOfStayMonth,
 				Patient_Severity_Score,
@@ -728,7 +744,9 @@ BEGIN
 				EndoscopyProcedureCount,
 				CompanionPresent,
 				PatientStayTime,
-				Month_Day_Stay
+				Month_Day_Stay,
+				CheckinTime,
+				CheckoutTime
 			)
 			SELECT
 				Encounter_ID,
@@ -737,58 +755,64 @@ BEGIN
 				ResponsibleDoctorID,
 				Insurance_Key,
 				RoomKey,
-				CheckinDate,
-				CheckoutDate,
-				CheckinTime,
-				CheckoutTime,
-
-				--------------------------------------------------------------
-				-- Calculate total stay in days
-				--------------------------------------------------------------
-				DATEDIFF(DAY, CheckinDate, CheckoutDate) AS TotalDays,
-
-				--------------------------------------------------------------
-				-- Calculate month boundaries crossed
-				--------------------------------------------------------------
-				DATEDIFF(MONTH, CheckinDate, CheckoutDate) AS LengthOfStayMonth,
-
+				ExtractedCheckinDate AS CheckinDate,
+				ExtractedCheckoutDate AS CheckoutDate,
+				-------------------------------------
+				DATEDIFF(
+					DAY,
+					ExtractedCheckinDate,
+					ExtractedCheckoutDate
+				) AS TotalDays,
+				-------------------------------------
+				DATEDIFF(
+					MONTH,
+					ExtractedCheckinDate,
+					ExtractedCheckoutDate
+				) AS LengthOfStayMonth,
+				-------------------------------------
 				Patient_Severity_Score,
 				RadiologyType,
 				RadiologyProcedureCount,
 				EndoscopyType,
 				EndoscopyProcedureCount,
 				CompanionPresent,
-
-				--------------------------------------------------------------
-				-- Calculate patient stay duration in hours, minutes, seconds
-				--------------------------------------------------------------
-				CONCAT
-				(
-					DATEDIFF(SECOND, CheckinDate, CheckoutDate) / 3600,
+				-------------------------------------
+				CONCAT(
+					DATEDIFF(SECOND, CheckinDateTime, CheckoutDateTime) / 3600,
 					'h ',
-					(DATEDIFF(SECOND, CheckinDate, CheckoutDate) % 3600) / 60,
+					(DATEDIFF(SECOND, CheckinDateTime, CheckoutDateTime) % 3600) / 60,
 					'm ',
-					DATEDIFF(SECOND, CheckinDate, CheckoutDate) % 60,
+					DATEDIFF(SECOND, CheckinDateTime, CheckoutDateTime) % 60,
 					's'
 				) AS PatientStayTime,
-
-				--------------------------------------------------------------
-				-- Convert total days into months and remaining days
-				--------------------------------------------------------------
+				-------------------------------------
 				CASE
-					WHEN DATEDIFF(DAY, CheckinDate, CheckoutDate) >= 0
-					THEN CONCAT
-					(
-						DATEDIFF(DAY, CheckinDate, CheckoutDate) / 30,
+					WHEN DATEDIFF(
+						DAY,
+						ExtractedCheckinDate,
+						ExtractedCheckoutDate
+					) >= 0
+					THEN CONCAT(
+						DATEDIFF(
+							DAY,
+							ExtractedCheckinDate,
+							ExtractedCheckoutDate
+						) / 30,
 						' Months ',
-						DATEDIFF(DAY, CheckinDate, CheckoutDate) % 30,
+						DATEDIFF(
+							DAY,
+							ExtractedCheckinDate,
+							ExtractedCheckoutDate
+						) % 30,
 						' Days'
 					)
 					ELSE 'Invalid Stay'
-				END AS Month_Day_Stay
+				END AS Month_Day_Stay,
 
-			FROM FactEncounter_Cleandata;
+				CheckinTime,
+				CheckoutTime
 
+			FROM FactEncounter_Analysis;
 			COMMIT TRANSACTION;
 		END TRY
 		BEGIN CATCH
@@ -1056,7 +1080,7 @@ BEGIN
 				ROLLBACK TRANSACTION;
 			PRINT 'Error loading Truncate Table silver.FactVitals: ' + ERROR_MESSAGE();
 
-
+		END CATCH ;
 
 			/*
 		===========================================================
@@ -1087,6 +1111,4 @@ BEGIN
 				ROLLBACK TRANSACTION;
 			PRINT 'Error loading Truncate Table silver.DimRoom: ' + ERROR_MESSAGE();
 		END CATCH
-
-
 END; 
