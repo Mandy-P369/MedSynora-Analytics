@@ -540,7 +540,6 @@ BEGIN
 			CAST(TRIM(Test_ID) AS INT) AS Test_ID,
 			TRIM(Test_Phase) AS Test_Phase,
 			TRIM(Test_Name) AS Test_Name,
-			Test_Result,
 			TRY_CONVERT(
 			NUMERIC(7,2),
 			TRIM(
