@@ -25,7 +25,6 @@
 -- history and healthcare utilization. Helps identify unique
 -- patients, repeat visits, and patient encounter patterns.
 -- ============================================================
-
 -- ============================================================
 -- 3. vw_DoctorAnalysis
 -- PURPOSE:
@@ -86,42 +85,42 @@
 -- GRAIN:
 -- One row per Encounter_ID.
 -- ============================================================
+GO
 CREATE OR ALTER VIEW gold.vw_EncounterAnalysis
 AS
-SELECT
-    --Encounter identification
-    fe.Encounter_ID,
-    fe.Patient_ID,
-    --Patient information
-    dp.FullName as Patient_name,
-    dp.Gender,
-    dp.Year_age,
-    --Disease information
-    dd.[Admission Diagnosis] AS disease_name,
-    --Doctor information
-    doc.Doctor_Name AS doctor_name,
-    doc.Medical_Unit,
-    --Insurance information
-    ins.[Insurance Plan Name] AS insurance_name,
-	--Room Information
-	dr.Room_Type,
-	--Service name
-	--ads.ServiceName,
-	 --Encounter-related procedures
-    fe.RadiologyType,
-    fe.RadiologyProcedureCount,
-    fe.EndoscopyType,
-    fe.EndoscopyProcedureCount,
-	--Patient severity
-    fe.Patient_Severity_Score,
-    --Additional information
-    fe.CompanionPresent,
-    --Encounter dates and times
-    fe.CheckinDate,
-    fe.CheckinTime,
-    fe.CheckoutDate,
-    fe.CheckoutTime
-	--fc.CostAmount
+	SELECT
+		--Encounter identification
+		fe.Encounter_ID,
+		fe.Patient_ID,
+		--Patient information
+		dp.FullName as Patient_name,
+		dp.Gender,
+		dp.Year_age,
+		--Disease information
+		dd.[Admission Diagnosis] AS disease_name,
+		--Doctor information
+		doc.Doctor_Name AS doctor_name,
+		doc.Medical_Unit,
+		--Insurance information
+		ins.[Insurance Plan Name] AS insurance_name,
+		--Room Information
+		dr.Room_Type,
+		--Service name
+		--ads.ServiceName,
+		 --Encounter-related procedures
+		fe.RadiologyType,
+		fe.RadiologyProcedureCount,
+		fe.EndoscopyType,
+		fe.EndoscopyProcedureCount,
+		--Patient severity
+		fe.Patient_Severity_Score,
+		--Additional information
+		fe.CompanionPresent,
+		--Encounter dates and times
+		fe.CheckinDate,
+		fe.CheckinTime,
+		fe.CheckoutDate,
+		fe.CheckoutTime
 FROM silver.FactEncounter fe
 LEFT JOIN silver.DimPatient dp
     ON fe.Patient_ID = dp.Patient_ID
@@ -140,17 +139,40 @@ ON ads.AdditionalServiceID = beas.AdditionalServiceID;
 left join silver.FactCost fc
 ON fe.Encounter_ID = fc.Encounter_ID;*/
 
--------------------------------------------------
---gold.vw_Patients
-create view gold.vw_patients
-AS
-Select 
-dp.Patient_ID,
+/*
+================================================
+			gold.vw_PatientAnalysis
+================================================
+*/
+Select * from gold.vw_EncounterAnalysis;
+Select * from silver.DimPatient;
+
+create or alter view gold.vw_patientAnalyis AS
+(
+Select dp.Patient_ID,
+vea.Patient_ID,
 dp.FullName,
-dp.gender,
+dp.Gender,
 dp.[Birth Date],
-DATEDIFF(year,dp.[Birth Date],GETDATE()) as age,
-dp.[Birth Date],
-from
-silver.DimPatient dp;
+dp.Year_age,
+dp.Height,
+dp.[Weight],
+dp.Patient_Generation,
+dp.[Marital Status],
+dp.Nationality
+from silver.DimPatient dp
+LEFT JOIN
+gold.vw_EncounterAnalysis vea
+ON  vea.Patient_ID = dp.Patient_ID);
+
+-------------------------------------
+Select * from gold.vw_patientAnalyis;
+Select * from gold.vw_patientAnalyis;
+
+
+
+
+
+
+
 
